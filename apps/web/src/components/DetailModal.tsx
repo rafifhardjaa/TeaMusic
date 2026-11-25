@@ -134,6 +134,11 @@ export function DetailModal({ message, onClose }: Props) {
   // Playback state is read by PreviewToggle and PreviewBar, which subscribe to
   // the store themselves, so the dialog does not re-render on every tick.
   const previewUrl = message?.previewUrl ?? null;
+  // No Spotify client ID: this lands on their search for the track, so it works
+  // without an app, a token, or a quota review.
+  const spotifyUrl = message
+    ? `https://open.spotify.com/search/${encodeURIComponent(`${message.trackName} ${message.artistName}`)}`
+    : '';
 
   return (
     <Modal open={open} onClose={onClose} labelledBy={HEADING_ID}>
@@ -148,26 +153,38 @@ export function DetailModal({ message, onClose }: Props) {
 
           <p className="font-handwriting text-2xl leading-snug text-ink">{message.message}</p>
 
-          <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-3">
-            <CoverArt src={message.coverUrl} alt="" className="h-16 w-16" />
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-serif text-base text-ink">{message.trackName}</p>
-              <p className="truncate text-sm text-ink-soft">{message.artistName}</p>
+          <div className="space-y-2">
+            <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-3">
+              <CoverArt src={message.coverUrl} alt="" className="h-16 w-16" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-serif text-base text-ink">{message.trackName}</p>
+                <p className="truncate text-sm text-ink-soft">{message.artistName}</p>
+              </div>
+              {previewUrl ? (
+                <PreviewToggle id={message.trackId} previewUrl={previewUrl} size={17} />
+              ) : null}
+              {track?.externalUrl ? (
+                <a
+                  href={track.externalUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Open in Apple Music"
+                  className="shrink-0 rounded-full p-2 text-ink-soft transition-colors hover:text-accent"
+                >
+                  <ArrowSquareOut size={17} weight="light" />
+                </a>
+              ) : null}
             </div>
-            {previewUrl ? (
-              <PreviewToggle id={message.trackId} previewUrl={previewUrl} size={17} />
-            ) : null}
-            {track?.externalUrl ? (
-              <a
-                href={track.externalUrl}
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Open in Apple Music"
-                className="shrink-0 rounded-full p-2 text-ink-soft transition-colors hover:text-accent"
-              >
-                <ArrowSquareOut size={17} weight="light" />
-              </a>
-            ) : null}
+
+            <a
+              href={spotifyUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft underline underline-offset-4 transition-colors hover:text-accent"
+            >
+              Find it on Spotify
+              <ArrowSquareOut size={13} weight="light" />
+            </a>
           </div>
 
           {previewUrl ? <PreviewBar id={message.trackId} /> : null}
