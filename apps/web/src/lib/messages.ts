@@ -15,7 +15,7 @@ const STORAGE_KEY = 'vibe-lab.messages.v1';
 
 /**
  * When Supabase is not configured the app still has to work, so messages fall
- * back to localStorage. Seeded once so Browse and the marquee are not empty on
+ * back to localStorage. Seeded once so Browse and the home feed are not empty on
  * a first run.
  */
 interface SeedSpec {

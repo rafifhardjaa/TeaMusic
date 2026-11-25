@@ -119,44 +119,16 @@
 @layer components {
   .meta-label {
     font-family: var(--font-mono);
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.4;
     text-transform: uppercase;
-    letter-spacing: 0.2em;
-    color: var(--color-ink-soft);
+    letter-spacing: 0.12em;
+    color: var(--color-ink-faint);
   }
-}
-
-/*
- * Marquee is the one place a plain CSS loop beats driving GSAP, because the
- * track is duplicated and must run uninterrupted. Everything else in this
- * project animates through GSAP.
- */
-@keyframes marquee-scroll {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee-scroll var(--marquee-duration, 48s) linear infinite;
-}
-
-.marquee-viewport:hover .marquee-track {
-  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
-  }
-
-  .marquee-track {
-    animation: none;
   }
 }

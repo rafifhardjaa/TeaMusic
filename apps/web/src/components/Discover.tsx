@@ -1,42 +1,8 @@
-import { MagnifyingGlass, PaperPlaneTilt, Sparkle, StarFour, MaskHappy } from '@phosphor-icons/react';
+import { Sparkle, StarFour, MaskHappy } from '@phosphor-icons/react';
 import { dailyVibe } from '../lib/dailyVibe';
 import { MOOD_META, ZODIAC_META } from '../lib/constants';
 import { icon } from '../lib/icons';
 import { useComposer } from '../store/composer';
-import { MetaLabel } from './ui/Card';
-
-/**
- * A three-step explainer. The app is a single scroll with a form, a picker and
- * a preview, which reads as one undifferentiated surface until you know the
- * order of operations. This names the loop in one line each.
- */
-export function HowItWorks() {
-  const steps = [
-    { icon: MagnifyingGlass, title: 'Pick a track', body: 'Search any song to anchor the message.' },
-    { icon: Sparkle, title: 'Mix their vibe', body: 'Pair a mood and a zodiac to set the tone.' },
-    { icon: PaperPlaneTilt, title: 'Send it', body: 'It lands anonymously in the whispers below.' },
-  ];
-
-  return (
-    <section aria-labelledby="how-it-works-heading">
-      <MetaLabel>How it works</MetaLabel>
-      <ol className="mt-3 grid gap-2.5 sm:mt-4 sm:gap-4 sm:grid-cols-3">
-        {steps.map((step, index) => (
-          <li key={step.title} className="flex items-start gap-3 rounded-2xl border border-line bg-white p-4 sm:gap-4 sm:p-5">
-            <span className="font-mono text-xs text-ink-soft">0{index + 1}</span>
-            <div>
-              <p className="flex items-center gap-2 font-semibold text-ink">
-                <step.icon size={16} weight="light" className="text-accent" />
-                {step.title}
-              </p>
-              <p className="mt-1 text-sm text-ink-soft">{step.body}</p>
-            </div>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
 
 /**
  * Today's featured zodiac + mood pairing. Deterministic for the day, so it is
@@ -63,13 +29,6 @@ export function VibeOfTheDay({ onUse }: { onUse: () => void }) {
       aria-labelledby="vibe-of-day-heading"
       className="relative overflow-hidden rounded-[1.5rem] border border-line bg-ink p-5 text-white sm:p-8"
     >
-      {/* Soft terracotta glow, echoing the story card's aura without a photo. */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full opacity-40 blur-3xl"
-        style={{ background: 'radial-gradient(circle, #D97757 0%, rgba(34,33,31,0) 70%)' }}
-      />
-
       <div className="relative flex flex-wrap items-center justify-between gap-4 sm:gap-6">
         <div>
           <p className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-white/60 uppercase">

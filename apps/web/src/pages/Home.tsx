@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EnvelopeSimple, LinkSimpleBreak } from '@phosphor-icons/react';
-import { Marquee } from '../components/Marquee';
+import { LatestWhispers } from '../components/LatestWhispers';
 import { SendForm } from '../components/SendForm';
 import { SentCard } from '../components/SentCard';
-import { HowItWorks, VibeOfTheDay } from '../components/Discover';
+import { VibeOfTheDay } from '../components/Discover';
 import { MoodGrid, ZodiacRail } from '../components/Pickers';
 import { PreviewCard } from '../components/PreviewCard';
 import { DetailModal } from '../components/DetailModal';
@@ -108,13 +108,21 @@ export function Home() {
 
   return (
     <>
-      <section className="mx-auto w-full max-w-7xl px-5 pt-14 pb-10 md:pt-20">
-        <h1 className="max-w-4xl font-serif text-5xl font-bold tracking-tight text-ink md:text-7xl">
-          Say <i>Te Amo</i> With <span className="text-accent italic">a track.</span>
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg leading-relaxed text-ink-soft md:text-xl">
-          Combine your mood and their zodiac to curate the perfect musical message, then share it.
-        </p>
+      {/*
+        The product is the pitch, so the page opens with the tool. The title
+        takes one line and the sentence beside it explains the loop, which is
+        why the old three-step section is gone.
+      */}
+      <section className="mx-auto w-full max-w-7xl px-5 pt-14 pb-8 md:pt-20">
+        <div className="grid gap-5 lg:grid-cols-12 lg:items-end lg:gap-10">
+          <h1 className="font-serif text-5xl font-bold tracking-tight text-ink md:text-7xl lg:col-span-8">
+            Say <i>Te Amo</i> With <span className="text-accent-ink italic">a track.</span>
+          </h1>
+          <p className="text-lg leading-relaxed text-ink-soft md:text-xl lg:col-span-4">
+            Combine your mood and their zodiac to curate the perfect musical message, then send it
+            anonymously. It lands in Latest Whispers below.
+          </p>
+        </div>
       </section>
 
       {/*
@@ -128,7 +136,7 @@ export function Home() {
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4">
             <p className="flex min-w-0 items-center gap-2 text-sm text-ink-soft">
               <LinkSimpleBreak size={16} weight="light" className="shrink-0 text-accent" />
-              That whisper link could not be opened — it may have expired, or it was never there.
+              That whisper link could not be opened. It may have expired, or it was never there.
               The latest whispers are still below.
             </p>
             <button
@@ -150,17 +158,10 @@ export function Home() {
         </div>
       ) : null}
 
-      <div className="mx-auto w-full max-w-7xl px-5 pb-4">
-        <HowItWorks />
-      </div>
-
       {/*
-        One column on mobile in the order a phone should read it — message,
-        live preview, pickers, vibe — so the preview no longer waits behind
-        twelve pills and eight mood cards. From lg the explicit placement
-        restores the original two-column layout: message and pickers down the
-        left seven columns, the preview sticky down the right five, spanning
-        all four rows so sticky can travel as far as the left content does.
+        Mobile reads message, preview, pickers, vibe. From lg the explicit
+        placement restores two columns: form and pickers down the left seven,
+        the preview sticky down the right five across all four rows.
       */}
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-8 px-5 py-10 sm:gap-12 lg:grid-cols-12 lg:gap-16 lg:py-14">
         <section ref={formRef} className="flex scroll-mt-24 flex-col gap-6 lg:col-span-7 lg:col-start-1 lg:row-start-1">
@@ -208,11 +209,11 @@ export function Home() {
 
       {status === 'loading' ? <WhisperSkeleton /> : null}
 
-      {status === 'ready' && items.length > 0 ? <Marquee onOpen={open} /> : null}
+      {status === 'ready' && items.length > 0 ? <LatestWhispers onOpen={open} /> : null}
 
       {/*
-        A brand-new install has no whispers yet, so the marquee has nothing to
-        scroll. Rendering a short prompt beats a blank band that reads like the
+        A brand-new install has no whispers yet, so the strip has nothing to
+        show. Rendering a short prompt beats a blank band that reads like the
         page failed to load. This is only reachable once the load has settled,
         so it can no longer be shown to a visitor whose feed is merely slow.
       */}
@@ -245,11 +246,11 @@ export function Home() {
 
 /**
  * Placeholder band for the feed while the first load is in flight. Shaped like
- * Marquee's shell so the page does not reflow when the real cards arrive.
+ * the strip's shell so the page does not reflow when the real cards arrive.
  *
- * Deliberately static rather than a scrolling copy: a moving placeholder reads
- * as live content, and an animation running against a network wait is CPU
- * spent on the one thing the visitor is already waiting for.
+ * Deliberately static: a moving placeholder reads as live content, and an
+ * animation running against a network wait is CPU spent on the one thing the
+ * visitor is already waiting for.
  */
 function WhisperSkeleton() {
   return (
