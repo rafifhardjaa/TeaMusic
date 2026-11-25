@@ -34,7 +34,7 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      showToast('Could not copy — select the link instead');
+      showToast('Could not copy. Select the link instead');
     }
   }
 

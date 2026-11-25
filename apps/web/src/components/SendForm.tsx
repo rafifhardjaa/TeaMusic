@@ -118,7 +118,7 @@ export function SendForm({ onSent }: Props) {
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <MetaLabel>The track</MetaLabel>
           {errors.track ? (
-            <span className="font-mono text-[10px] tracking-widest text-accent uppercase">{errors.track}</span>
+            <span className="font-mono text-[10px] tracking-widest text-accent-ink uppercase">{errors.track}</span>
           ) : null}
         </div>
         <TrackPicker ref={trackPicker} selected={draft.track} onSelect={draft.setTrack} />
@@ -133,7 +133,10 @@ export function SendForm({ onSent }: Props) {
 
       <p className="flex items-start gap-2 text-xs text-ink-soft">
         <PaperPlaneTilt size={14} weight="light" className="mt-0.5 shrink-0" />
-        <span>No sender is stored. The recipient only sees the name you type here.</span>
+        <span>
+          No sender is stored. The name you type is all the recipient sees, and whispers appear publicly
+          in Latest Whispers.
+        </span>
       </p>
     </form>
   );

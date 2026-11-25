@@ -55,7 +55,7 @@ export function ZodiacRail({ onChange }: RailProps) {
               type="button"
               aria-pressed={active}
               onClick={(event) => choose(sign, event.currentTarget)}
-              className={`flex shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-medium transition-colors sm:justify-start sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm ${
+              className={`flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-medium transition-colors sm:justify-start sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm ${
                 active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:border-ink-soft'
               }`}
             >
@@ -91,7 +91,7 @@ export function MoodGrid({ onChange }: RailProps) {
         Current mood
       </legend>
 
-      {/* Compact on phones: smaller cards and a one-line clamped blurb cut the
+      {/* Compact on phones: smaller cards and a two-line clamped blurb cut the
           grid from ~4 tall rows to 4 short ones, which is most of the distance
           between the form and the live preview. The blurb returns in full from
           sm up where there is room for it. */}
@@ -120,7 +120,7 @@ export function MoodGrid({ onChange }: RailProps) {
                 {MOOD_META[option].label}
               </span>
               <span
-                className={`mt-0.5 line-clamp-1 text-[11px] sm:line-clamp-none sm:text-xs ${
+                className={`mt-0.5 line-clamp-2 text-[11px] sm:line-clamp-none sm:text-xs ${
                   active ? 'text-white/70' : 'text-ink-soft'
                 }`}
               >

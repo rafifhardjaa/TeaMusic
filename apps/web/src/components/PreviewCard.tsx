@@ -218,7 +218,7 @@ export function PreviewCard() {
         type="button"
         onClick={() => void handleMix()}
         disabled={busy}
-        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-ink px-4 py-3 font-medium text-white transition-all hover:bg-accent active:scale-[0.98] disabled:opacity-50 sm:mt-6 sm:py-3.5"
+        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-line px-4 py-3 font-medium text-ink transition-colors hover:border-accent hover:text-accent disabled:opacity-50 sm:mt-6 sm:py-3.5"
       >
         <MagicWand size={18} weight="bold" />
         {busy ? 'Mixing' : 'Mix track'}

@@ -176,7 +176,8 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
             fetchDefaults();
           }}
           placeholder="Search a song or an artist"
-          className="w-full border-b border-line bg-transparent py-2 pr-8 pl-7 text-ink placeholder:text-[#B4B0A8] focus:border-accent focus:outline-none transition-colors duration-200"
+          aria-label="Search a song or an artist"
+          className="w-full border-b border-line bg-transparent py-2 pr-8 pl-7 text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none transition-colors duration-200"
         />
         {loading ? (
           <SpinnerGap
@@ -242,7 +243,7 @@ export function TrackRow({ track, onSelect }: { track: Track; onSelect: (track: 
       </button>
 
       {track.previewUrl ? <PreviewToggle id={track.id} previewUrl={track.previewUrl} /> : null}
-      <span className="font-mono text-[10px] text-[#B4B0A8]">{formatDuration(track.durationMs)}</span>
+      <span className="font-mono text-[10px] text-ink-soft">{formatDuration(track.durationMs)}</span>
     </li>
   );
 }

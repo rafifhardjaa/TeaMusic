@@ -55,7 +55,7 @@ export function ModeBanner() {
   if (apiOk === false) {
     return (
       <Banner tone="accent">
-        API offline — start it with: pnpm run dev:api
+        API offline. Start it with: pnpm run dev:api
       </Banner>
     );
   }
@@ -63,7 +63,7 @@ export function ModeBanner() {
   if (supabase === 'unreachable') {
     return (
       <Banner tone="accent">
-        Supabase unreachable — check VITE_SUPABASE_URL, then apply supabase/schema.sql
+        Supabase unreachable. Check VITE_SUPABASE_URL, then apply supabase/schema.sql
       </Banner>
     );
   }
@@ -71,7 +71,7 @@ export function ModeBanner() {
   if (supabase === 'unconfigured') {
     return (
       <Banner>
-        Local mode — messages are stored in this browser only. Add Supabase keys in apps/web/.env.local
+        Local mode. Messages are stored in this browser only. Add Supabase keys in apps/web/.env.local
       </Banner>
     );
   }

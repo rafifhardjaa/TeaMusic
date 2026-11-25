@@ -18,11 +18,11 @@ function FieldShell({ label, hint, error, counter, children }: FieldShellProps) 
     <label htmlFor={id} className="block">
       <span className="mb-3 flex items-baseline justify-between gap-3">
         <MetaLabel>{label}</MetaLabel>
-        {counter ? <span className="font-mono text-[10px] text-[#B4B0A8]">{counter}</span> : null}
+        {counter ? <span className="font-mono text-[10px] text-ink-faint">{counter}</span> : null}
       </span>
       {children(id)}
       {error ? (
-        <span className="mt-2 block font-mono text-[10px] uppercase tracking-widest text-accent">{error}</span>
+        <span className="mt-2 block font-mono text-[10px] uppercase tracking-widest text-accent-ink">{error}</span>
       ) : hint ? (
         <span className="mt-2 block text-xs text-ink-soft">{hint}</span>
       ) : null}
@@ -58,7 +58,7 @@ export function Textarea({ label, hint, error, counter, ...rest }: TextareaProps
       {(id) => (
         <textarea
           id={id}
-          className={`${CONTROL} resize-none font-handwriting text-lg`}
+          className={`${CONTROL} resize-none font-handwriting text-lg placeholder:font-sans`}
           aria-invalid={Boolean(error)}
           {...rest}
         />
