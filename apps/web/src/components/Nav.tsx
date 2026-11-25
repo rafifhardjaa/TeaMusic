@@ -5,7 +5,7 @@ import { List, Waveform, X } from '@phosphor-icons/react';
 const LINKS = [
   { to: '/', label: 'Create' },
   { to: '/browse', label: 'Browse' },
-  { to: '/to', label: 'Inbox' },
+  { to: '/to', label: 'Whispers' },
   { to: '/history', label: 'History' },
 ];
 

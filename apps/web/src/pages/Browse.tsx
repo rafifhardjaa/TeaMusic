@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react';
 import { useGsap } from '../lib/gsap';
@@ -117,6 +117,13 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
       });
   }
 
+  useEffect(() => {
+    if (!hasSearched) handleExplore();
+    // Once on arrival: the query param is already folded into hasSearched, and
+    // re-running on every render would restart the request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function handleNewSearch() {
     setHasSearched(false);
     setExploring(false);
@@ -151,7 +158,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
               onChange={(event) => setTerm(event.target.value)}
               placeholder="Enter recipient name..."
               aria-label="Search messages by recipient"
-              className="w-full border border-line bg-transparent py-2.5 pl-8 pr-4 text-ink placeholder:text-[#B4B0A8] focus:border-accent focus:outline-none transition-colors duration-200"
+              className="w-full rounded-xl border border-line bg-transparent py-2.5 pl-8 pr-4 text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none transition-colors duration-200"
             />
           </div>
           <Button type="submit" size="md">Search</Button>
