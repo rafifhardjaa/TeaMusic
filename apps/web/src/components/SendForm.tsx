@@ -1,6 +1,6 @@
 import { useRef, useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowRight, PaperPlaneTilt } from '@phosphor-icons/react';
+import { PaperPlaneTilt } from '@phosphor-icons/react';
 import { useMessagesStore } from '../store/messages';
 import { MESSAGE_MAX, RECIPIENT_MAX, useComposer } from '../store/composer';
 import { useAudioStore } from '../store/audio';
@@ -8,8 +8,7 @@ import { pushHistory } from '../lib/history';
 import type { Message } from '../lib/types';
 import { TrackPicker } from './TrackPicker';
 import type { TrackPickerHandle } from './TrackPicker';
-import { Button } from './ui/Button';
-import { MetaLabel } from './ui/Card';
+import { MoodGrid, ZodiacRail } from './Pickers';
 import { Input, Textarea } from './ui/Field';
 
 interface Props {
@@ -94,20 +93,19 @@ export function SendForm({ onSent }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="space-y-9">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <Input
-        label="Recipient"
+        label="Who is this for?"
         value={draft.recipient}
         maxLength={RECIPIENT_MAX}
         onChange={(event) => draft.setRecipient(event.target.value)}
-        placeholder="Who is this for"
+        placeholder="Their name"
         error={errors.recipient}
-        counter={`${draft.recipient.length}/${RECIPIENT_MAX}`}
         autoComplete="off"
       />
 
       <Textarea
-        label="Your note"
+        label="Your confession"
         value={draft.message}
         rows={3}
         maxLength={MESSAGE_MAX}
@@ -118,21 +116,24 @@ export function SendForm({ onSent }: Props) {
       />
 
       <div>
-        <div className="mb-3 flex items-baseline justify-between gap-3">
-          <span className="field-label">The track</span>
-          {errors.track ? (
-            <span className="font-mono text-[10px] tracking-widest text-accent-ink uppercase">{errors.track}</span>
-          ) : null}
-        </div>
+        <span className="mb-2 block text-xs font-medium text-ink/80">Choose a song</span>
         <TrackPicker ref={trackPicker} selected={draft.track} onSelect={draft.setTrack} />
+        {errors.track ? <span className="mt-1.5 block text-[11px] text-accent">{errors.track}</span> : null}
       </div>
 
-      {errors.form ? <MetaLabel className="block text-accent">{errors.form}</MetaLabel> : null}
+      <ZodiacRail />
+      <MoodGrid />
 
-      <Button type="submit" size="lg" disabled={submitting} className="w-full">
-        {submitting ? 'Sending' : 'Send it anonymously'}
-        <ArrowRight size={16} weight="bold" />
-      </Button>
+      {errors.form ? <p className="text-[11px] text-accent">{errors.form}</p> : null}
+
+      <button
+        type="submit"
+        disabled={submitting}
+        className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-crimson py-3.5 font-mono text-xs font-semibold tracking-[0.18em] text-ink uppercase shadow-[0_10px_28px_rgba(158,27,50,0.3)] transition-all hover:bg-crimson-hover disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <PaperPlaneTilt size={16} weight="light" />
+        {submitting ? 'Sending' : 'Send whisper'}
+      </button>
 
       <p className="flex items-start gap-2 text-xs text-ink-soft">
         <PaperPlaneTilt size={14} weight="light" className="mt-0.5 shrink-0" />

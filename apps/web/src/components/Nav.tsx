@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { List, Waveform, X } from '@phosphor-icons/react';
+import { Coffee, Heart, List, X } from '@phosphor-icons/react';
 
 const LINKS = [
   { to: '/', label: 'Create' },
   { to: '/browse', label: 'Browse' },
+  // `/to` has no place in the reference's three links, but it is the only way
+  // into an inbox by name, so dropping it would strand a real feature.
   { to: '/to', label: 'Whispers' },
   { to: '/history', label: 'History' },
 ];
@@ -44,63 +46,80 @@ export function Nav() {
     };
   }, [open]);
 
-  // Full-bleed bar (border spans the viewport); the inner row shares the
-  // app's standard container so nav content aligns with page content.
-  // Below md the four links collapse into a dropdown under the bar: the bar
-  // is sticky, so the panel rides the same sticky stack and needs no overlay.
+  // Full-bleed bar (border spans the viewport), matching the split workspace
+  // below it. Below md the links collapse into a dropdown under the bar: the
+  // bar is sticky, so the panel rides the same sticky stack and needs no
+  // overlay.
   return (
-    <nav ref={barRef} className="sticky top-0 z-50 border-b border-line/50 bg-paper/80 backdrop-blur-md">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-4">
-        <NavLink to="/" className="flex items-center gap-2">
-          <Waveform size={26} weight="fill" className="text-ink" />
-          <span className="font-serif text-2xl font-bold tracking-tight text-ink italic">TeaMusic.</span>
+    <nav ref={barRef} className="sticky top-0 z-50 border-b border-line bg-paper">
+      <div className="flex w-full items-center justify-between gap-4 px-6 py-4 lg:px-10">
+        <NavLink to="/" className="min-w-0">
+          <span className="block font-serif text-2xl leading-none font-bold tracking-tight text-ink">
+            TeaMusic.
+          </span>
+          <span className="mt-1 hidden font-mono text-[11px] tracking-wide text-ink-soft sm:block">
+            [ Say Te Amo with a track. ]
+          </span>
         </NavLink>
 
-        <div className="hidden gap-8 text-sm font-medium md:flex">
-          {LINKS.map((link) => (
-            <NavLink
-              key={link.to}
-              to={link.to}
-              // `end` only for the root: `/` would otherwise match every route
-              // as a prefix. `/to` must stay lit while on `/to/:name`, so it
-              // keeps prefix matching.
-              end={link.to === '/'}
-              className={({ isActive }) =>
-                `transition-colors ${isActive ? 'text-ink' : 'text-ink-soft hover:text-ink'}`
-              }
-            >
-              {link.label}
-            </NavLink>
-          ))}
-        </div>
+        <div className="flex shrink-0 items-center gap-3 sm:gap-6">
+          <div className="hidden items-center gap-8 text-sm font-medium md:flex">
+            {LINKS.map((link) => (
+              <NavLink
+                key={link.to}
+                to={link.to}
+                // `end` only for the root: `/` would otherwise match every route
+                // as a prefix. `/to` must stay lit while on `/to/:name`, so it
+                // keeps prefix matching.
+                end={link.to === '/'}
+                className={({ isActive }) =>
+                  `transition-colors ${isActive ? 'text-ink' : 'text-ink-soft hover:text-ink'}`
+                }
+              >
+                {link.label}
+              </NavLink>
+            ))}
+          </div>
 
-        <button
-          type="button"
-          className="-mr-2 rounded-full p-2 text-ink transition-colors hover:bg-line/40 md:hidden"
-          aria-expanded={open}
-          aria-controls="nav-menu"
-          aria-label={open ? 'Close menu' : 'Open menu'}
-          onClick={() => setOpen((value) => !value)}
-        >
-          {/*
-            Both glyphs share one box so the swap cross-fades with a quarter
-            turn instead of popping between two frames.
-          */}
-          <span className="relative block h-6 w-6">
-            <List
-              size={24}
-              className={`absolute inset-0 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
-                open ? 'rotate-90 opacity-0' : 'rotate-0 opacity-100'
-              }`}
-            />
-            <X
-              size={24}
-              className={`absolute inset-0 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
-                open ? 'rotate-0 opacity-100' : '-rotate-90 opacity-0'
-              }`}
-            />
-          </span>
-        </button>
+          <a
+            href="https://saweria.co/lazycodix"
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-2 rounded-full border border-line bg-paper-alt px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-crimson"
+          >
+            <Heart size={14} weight="fill" className="text-crimson" />
+            Donate
+            <Coffee size={14} weight="light" className="text-ink-soft" />
+          </a>
+
+          <button
+            type="button"
+            className="-mr-2 rounded-full p-2 text-ink transition-colors hover:bg-line/40 md:hidden"
+            aria-expanded={open}
+            aria-controls="nav-menu"
+            aria-label={open ? 'Close menu' : 'Open menu'}
+            onClick={() => setOpen((value) => !value)}
+          >
+            {/*
+              Both glyphs share one box so the swap cross-fades with a quarter
+              turn instead of popping between two frames.
+            */}
+            <span className="relative block h-6 w-6">
+              <List
+                size={24}
+                className={`absolute inset-0 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+                  open ? 'rotate-90 opacity-0' : 'rotate-0 opacity-100'
+                }`}
+              />
+              <X
+                size={24}
+                className={`absolute inset-0 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${
+                  open ? 'rotate-0 opacity-100' : '-rotate-90 opacity-0'
+                }`}
+              />
+            </span>
+          </button>
+        </div>
       </div>
 
       {/*
@@ -117,7 +136,7 @@ export function Nav() {
         }`}
       >
         <div className="overflow-hidden">
-          <div className="mx-auto flex w-full max-w-6xl flex-col border-t border-line/50 px-5">
+          <div className="flex w-full flex-col border-t border-line px-6">
             {LINKS.map((link) => (
               <NavLink
                 key={link.to}
@@ -125,7 +144,7 @@ export function Nav() {
                 end={link.to === '/'}
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  `border-b border-line/40 py-3.5 text-sm font-medium transition-colors last:border-b-0 ${
+                  `border-b border-line/60 py-3.5 text-sm font-medium transition-colors last:border-b-0 ${
                     isActive ? 'text-ink' : 'text-ink-soft hover:text-ink'
                   }`
                 }

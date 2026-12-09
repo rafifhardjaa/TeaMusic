@@ -1,7 +1,8 @@
 import { useId } from 'react';
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 
-const CONTROL = 'field rounded-xl p-4 text-base';
+const INPUT = 'field rounded-xl px-4 py-2.5 text-sm';
+const TEXTAREA = 'field resize-none rounded-xl px-4 py-3 font-handwriting text-xl placeholder:font-sans';
 
 interface FieldShellProps {
   label: string;
@@ -15,15 +16,17 @@ function FieldShell({ label, hint, error, counter, children }: FieldShellProps) 
   const id = useId();
   return (
     <label htmlFor={id} className="block">
-      <span className="mb-3 flex items-baseline justify-between gap-3">
-        <span className="field-label">{label}</span>
+      {/* Sentence case, like the reference form: these are questions to the
+          sender, not metadata about the record. */}
+      <span className="mb-2 flex items-baseline justify-between gap-3">
+        <span className="text-xs font-medium text-ink/80">{label}</span>
         {counter ? <span className="font-mono text-[10px] text-ink-faint">{counter}</span> : null}
       </span>
       {children(id)}
       {error ? (
-        <span className="mt-2 block font-mono text-[10px] uppercase tracking-widest text-accent-ink">{error}</span>
+        <span className="mt-1.5 block text-[11px] text-accent">{error}</span>
       ) : hint ? (
-        <span className="mt-2 block text-xs text-ink-soft">{hint}</span>
+        <span className="mt-1.5 block text-xs text-ink-soft">{hint}</span>
       ) : null}
     </label>
   );
@@ -39,7 +42,7 @@ interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
 export function Input({ label, hint, error, counter, ...rest }: InputProps) {
   return (
     <FieldShell label={label} hint={hint} error={error} counter={counter}>
-      {(id) => <input id={id} className={CONTROL} aria-invalid={Boolean(error)} {...rest} />}
+      {(id) => <input id={id} className={INPUT} aria-invalid={Boolean(error)} {...rest} />}
     </FieldShell>
   );
 }
@@ -55,12 +58,7 @@ export function Textarea({ label, hint, error, counter, ...rest }: TextareaProps
   return (
     <FieldShell label={label} hint={hint} error={error} counter={counter}>
       {(id) => (
-        <textarea
-          id={id}
-          className={`${CONTROL} resize-none font-handwriting text-lg placeholder:font-sans`}
-          aria-invalid={Boolean(error)}
-          {...rest}
-        />
+        <textarea id={id} className={TEXTAREA} aria-invalid={Boolean(error)} {...rest} />
       )}
     </FieldShell>
   );

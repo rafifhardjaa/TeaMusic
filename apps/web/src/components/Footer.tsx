@@ -1,19 +1,31 @@
-import { MetaLabel } from './ui/Card';
+import { Link } from 'react-router-dom';
 
 export function Footer() {
   return (
-    <footer className="border-t border-line bg-paper">
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-5 py-6 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-xs text-ink-soft">© TeaMusic. All Rights Reserved.</p>
+    <footer className="border-t border-line bg-paper px-6 py-3.5 lg:px-10">
+      <div className="flex flex-wrap items-center justify-between gap-4 font-mono text-[11px] text-ink-faint">
+        <p>© TeaMusic. All rights reserved.</p>
 
-        <nav className="flex items-center gap-6">
-        
+        {/*
+          The reference footer lists four links; only these two have a
+          destination, and a link that goes nowhere is worse than a short row.
+        */}
+        {/* The negative vertical margin gives each link a 44px tap area without
+            making the compact row any taller. */}
+        <nav className="-my-2.5 flex items-center gap-4">
+          <Link
+            to="/browse"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-ink"
+          >
+            Latest whispers
+          </Link>
           <a
             href="https://saweria.co/lazycodix"
-            target = "_blank"
-            className="transition-colors hover:text-accent"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex min-h-11 items-center transition-colors hover:text-ink"
           >
-            <MetaLabel>Support</MetaLabel>
+            Support
           </a>
         </nav>
       </div>

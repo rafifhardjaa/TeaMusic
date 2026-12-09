@@ -2,7 +2,6 @@ import { useCallback, useEffect, useImperativeHandle, useRef, useState } from 'r
 import type { Ref } from 'react';
 import { MagnifyingGlass, SpinnerGap, X } from '@phosphor-icons/react';
 import { searchTracks } from '../lib/api';
-import { formatDuration } from '../lib/format';
 import { isAbortError, useLatestRequest } from '../lib/useLatestRequest';
 import type { Track } from '../lib/types';
 import { useAudioStore } from '../store/audio';
@@ -124,11 +123,11 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
 
   if (selected) {
     return (
-      <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper-alt p-3">
-        <img src={selected.coverUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
+      <div className="flex items-center gap-3 rounded-xl border border-line bg-paper-alt p-3">
+        <img src={selected.coverUrl} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-serif text-base text-ink">{selected.name}</p>
-          <p className="truncate text-sm text-ink-soft">{selected.artist}</p>
+          <p className="truncate text-sm font-medium text-ink">{selected.name}</p>
+          <p className="truncate text-xs text-ink-soft">{selected.artist}</p>
         </div>
         <button
           type="button"
@@ -140,7 +139,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
           aria-label="Change track"
           className="rounded-full p-2 text-ink-soft transition-colors hover:text-accent"
         >
-          <X size={16} weight="light" />
+          <X size={15} weight="light" />
         </button>
       </div>
     );
@@ -155,7 +154,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
         <MagnifyingGlass
           size={16}
           weight="light"
-          className="pointer-events-none absolute top-1/2 left-0 -translate-y-1/2 text-ink-soft"
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-soft"
         />
         <input
           type="search"
@@ -177,28 +176,28 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
           }}
           placeholder="Search a song or an artist"
           aria-label="Search a song or an artist"
-          className="w-full border-b border-line bg-transparent py-2 pr-8 pl-7 text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none transition-colors duration-200"
+          className="w-full rounded-xl border border-line bg-paper-alt py-2.5 pr-9 pl-9 text-sm text-ink transition-colors duration-200 placeholder:text-ink-soft focus:border-crimson focus:outline-none"
         />
         {loading ? (
           <SpinnerGap
             size={16}
-            className="absolute top-1/2 right-0 -translate-y-1/2 animate-spin text-ink-soft"
+            className="absolute top-1/2 right-3 -translate-y-1/2 animate-spin text-ink-soft"
           />
         ) : null}
       </div>
 
-      {open && error ? <MetaLabel className="mt-3 block text-accent">{error}</MetaLabel> : null}
+      {open && error ? <MetaLabel className="mt-2 block text-accent">{error}</MetaLabel> : null}
 
       {/* Locked below the input: the flip-above behavior made the dropdown
-          jump whenever the form above it grew. A fixed 240px cap with
-          internal scroll keeps it reachable instead of repositioning it. */}
+          jump whenever the form above it grew. A fixed cap with internal
+          scroll keeps it reachable instead of repositioning it. */}
       {open && hasResults && (
         <ul
-          className="hide-scrollbar absolute top-full left-0 z-50 mt-2 max-h-60 w-full space-y-1 overflow-y-auto rounded-2xl border border-line bg-paper-alt p-2 pr-1 shadow-lift transition-all duration-200"
+          className="hide-scrollbar absolute top-full left-0 z-50 mt-2 max-h-52 w-full divide-y divide-line overflow-y-auto rounded-xl border border-line bg-paper-alt shadow-lift"
           role="listbox"
         >
           {isDefault ? (
-            <li className="px-2 py-1 text-xs font-mono uppercase tracking-wider text-ink-soft">
+            <li className="px-3 py-2 font-mono text-[10px] tracking-wider text-ink-soft uppercase">
               Trending
             </li>
           ) : null}
@@ -209,10 +208,10 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
       )}
 
       {open && touched && !loading && !hasResults && !error ? (
-        <MetaLabel className="mt-3 block">No tracks matched that search</MetaLabel>
+        <MetaLabel className="mt-2 block">No tracks matched that search</MetaLabel>
       ) : null}
 
-      <div className="mt-4 flex min-h-6 items-center justify-end">
+      <div className="mt-3 flex min-h-6 items-center justify-end">
         <VolumeControl />
       </div>
     </div>
@@ -222,7 +221,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
 export function TrackRow({ track, onSelect }: { track: Track; onSelect: (track: Track) => void }) {
   const stop = useAudioStore((state) => state.stop);
   return (
-    <li className="group flex items-center gap-2 rounded-xl p-2 transition-colors duration-200 hover:bg-field" role="option">
+    <li className="group flex items-center gap-1 pr-1 transition-colors duration-200 hover:bg-field" role="option">
       <button
         type="button"
         onClick={(e) => {
@@ -230,20 +229,18 @@ export function TrackRow({ track, onSelect }: { track: Track; onSelect: (track: 
           stop();
           onSelect(track);
         }}
-        className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2 text-left"
       >
-        <CoverArt src={track.coverUrl} alt="" className="h-11 w-11" rounded="rounded-md" />
+        <CoverArt src={track.coverUrl} alt="" className="h-10 w-10" rounded="rounded-md" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm text-ink group-hover:text-accent">{track.name}</span>
-          <span className="block truncate text-xs text-ink-soft">
-            {track.artist}
-            {track.genre ? ` · ${track.genre}` : ''}
-          </span>
+          <span className="block truncate text-sm font-medium text-ink group-hover:text-accent">{track.name}</span>
+          <span className="block truncate text-xs text-ink-soft">{track.artist}</span>
         </span>
       </button>
 
-      {track.previewUrl ? <PreviewToggle id={track.id} previewUrl={track.previewUrl} /> : null}
-      <span className="font-mono text-[10px] text-ink-soft">{formatDuration(track.durationMs)}</span>
+      {track.previewUrl ? (
+        <PreviewToggle id={track.id} previewUrl={track.previewUrl} size={14} />
+      ) : null}
     </li>
   );
 }
