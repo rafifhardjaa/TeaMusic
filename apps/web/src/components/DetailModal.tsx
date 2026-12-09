@@ -1,16 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowCounterClockwise, ArrowSquareOut, DownloadSimple, ShareNetwork } from '@phosphor-icons/react';
-import * as api from '../lib/api';
+import { ArrowCounterClockwise, DownloadSimple, ShareNetwork } from '@phosphor-icons/react';
 import { downloadStoryCard, shareMessage } from '../lib/share';
 import { useToast } from '../store/toast';
 import { MOOD_META, ZODIAC_META } from '../lib/constants';
 import { timeAgo } from '../lib/format';
-import { isAbortError, useLatestRequest } from '../lib/useLatestRequest';
 import { applyPageSeo, messageSeo, routeSeo } from '../lib/seo';
 import { startVibeBack } from '../lib/vibeBack';
-import { getAudioElement, useAudioStore } from '../store/audio';
-import type { Message, Track } from '../lib/types';
+import { useAudioStore } from '../store/audio';
+import type { Message } from '../lib/types';
 import { StoryCard } from './StoryCard';
 import { Button } from './ui/Button';
 import { MetaLabel } from './ui/Card';
@@ -21,8 +19,12 @@ import { SpotifyEmbed } from './SpotifyEmbed';
 
 const HEADING_ID = 'detail-modal-heading';
 
-/** Spotify preview clips are about 30 seconds. */
-const PREVIEW_SECONDS = 30;
+/**
+ * Spotify track ids are 22 base62 characters. Rows written before the provider
+ * moved still hold an iTunes id, and Spotify answers those embeds with "Page
+ * not available", so they keep their stored 30 second clip instead.
+ */
+const SPOTIFY_TRACK_ID = /^[0-9A-Za-z]{22}$/;
 
 interface Props {
   message: Message | null;
@@ -31,29 +33,15 @@ interface Props {
 
 export function DetailModal({ message, onClose }: Props) {
   const navigate = useNavigate();
-  // The lookup is keyed to the message it belongs to, so opening a different
-  // message invalidates the previous result during render instead of via an
-  // effect that resets state and causes a second pass.
-  const [trackState, setTrackState] = useState<{ key: string; track: Track | null }>({
-    key: '',
-    track: null,
-  });
   const [busy, setBusy] = useState<'download' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const storyRef = useRef<HTMLDivElement>(null);
   const stop = useAudioStore((state) => state.stop);
   const showToast = useToast((state) => state.show);
-  const trackFetcher = useLatestRequest();
 
   const open = Boolean(message);
   const shareUrl = message ? `${window.location.origin}/?m=${message.id}` : '';
 
-  const trackKey = message?.trackId ?? '';
-  const track = trackState.key === trackKey ? trackState.track : null;
-
-  // The lookup recovers the canonical Spotify link, which is not stored on the
-  // message. Playback itself falls back to the embed when `preview_url` is
-  // null, which is most of the catalogue.
   useEffect(() => {
     if (!open) stop();
   }, [open, stop]);
@@ -74,26 +62,6 @@ export function DetailModal({ message, onClose }: Props) {
     applyPageSeo(messageSeo(message));
     return () => applyPageSeo(routeSeo(pathname));
   }, [message, pathname]);
-
-  useEffect(() => {
-    // Closing the modal leaves the lookup alone: its result keys into the
-    // track cache either way, and `stale()` stops it from reaching state.
-    // A different message does supersede it via `begin()`.
-    if (!trackKey) return;
-
-    const req = trackFetcher.begin();
-
-    api
-      .getTrack(trackKey, req.signal)
-      .then((found) => {
-        if (req.stale()) return;
-        setTrackState({ key: trackKey, track: found });
-      })
-      .catch((e) => {
-        // Playback is an enhancement; the message still reads fine without it.
-        if (req.stale() || isAbortError(e)) return;
-      });
-  }, [trackKey, trackFetcher]);
 
   async function handleShare() {
     if (!message) return;
@@ -133,14 +101,8 @@ export function DetailModal({ message, onClose }: Props) {
     }
   }
 
-  // Playback state is read by PreviewToggle and PreviewBar, which subscribe to
-  // the store themselves, so the dialog does not re-render on every tick.
-  const previewUrl = message?.previewUrl ?? null;
-  // No Spotify client ID: this lands on their search for the track, so it works
-  // without an app, a token, or a quota review.
-  const spotifyUrl = message
-    ? `https://open.spotify.com/search/${encodeURIComponent(`${message.trackName} ${message.artistName}`)}`
-    : '';
+  const canEmbed = message ? SPOTIFY_TRACK_ID.test(message.trackId) : false;
+  const legacyPreview = message && !canEmbed ? message.previewUrl : '';
 
   return (
     <Modal open={open} onClose={onClose} labelledBy={HEADING_ID}>
@@ -162,38 +124,19 @@ export function DetailModal({ message, onClose }: Props) {
                 <p className="truncate font-serif text-base text-ink">{message.trackName}</p>
                 <p className="truncate text-sm text-ink-soft">{message.artistName}</p>
               </div>
-              {previewUrl ? (
-                <PreviewToggle id={message.trackId} previewUrl={previewUrl} size={17} />
-              ) : null}
-              {track?.externalUrl ? (
-                <a
-                  href={track.externalUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="Open in Spotify"
-                  className="shrink-0 rounded-full p-2 text-ink-soft transition-colors hover:text-accent"
-                >
-                  <ArrowSquareOut size={17} weight="light" />
-                </a>
+              {legacyPreview ? (
+                <PreviewToggle id={message.trackId} previewUrl={legacyPreview} size={17} />
               ) : null}
             </div>
 
-            <a
-              href={spotifyUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-soft underline underline-offset-4 transition-colors hover:text-accent"
-            >
-              Find it on Spotify
-              <ArrowSquareOut size={13} weight="light" />
-            </a>
+            {canEmbed ? (
+              <SpotifyEmbed
+                trackId={message.trackId}
+                height={152}
+                className="border border-[#2E1E22]"
+              />
+            ) : null}
           </div>
-
-          {previewUrl ? (
-            <PreviewBar id={message.trackId} />
-          ) : (
-            <SpotifyEmbed trackId={message.trackId} />
-          )}
 
           {message.zodiac || message.mood ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -239,49 +182,3 @@ export function DetailModal({ message, onClose }: Props) {
   );
 }
 
-/** 30 second preview with a live position readout. */
-function PreviewBar({ id }: { id: string }) {
-  const activeId = useAudioStore((state) => state.activeId);
-  const isPlaying = useAudioStore((state) => state.isPlaying);
-  // Position is keyed to the track, so switching clips invalidates it during
-  // render rather than through a reset effect.
-  const [positionState, setPositionState] = useState({ key: '', position: 0 });
-  const position = positionState.key === id ? positionState.position : 0;
-
-  useEffect(() => {
-    if (activeId !== id) return;
-
-    // The store owns a single detached element, so this is how the progress
-    // bar gets at its clock.
-    const element = getAudioElement();
-    if (!element) return;
-
-    const read = () => setPositionState({ key: id, position: element.currentTime });
-    const onEnd = () => setPositionState({ key: id, position: 0 });
-
-    element.addEventListener('timeupdate', read);
-    element.addEventListener('play', read);
-    element.addEventListener('ended', onEnd);
-    read();
-
-    return () => {
-      element.removeEventListener('timeupdate', read);
-      element.removeEventListener('play', read);
-      element.removeEventListener('ended', onEnd);
-    };
-  }, [activeId, id]);
-
-  const active = activeId === id && isPlaying;
-
-  return (
-    <div className="flex items-center gap-3">
-      <div className="h-px flex-1 bg-line" aria-hidden>
-        <div
-          className="h-px bg-accent transition-[width] duration-150"
-          style={{ width: `${active ? Math.min(100, (position / PREVIEW_SECONDS) * 100) : 0}%` }}
-        />
-      </div>
-      <MetaLabel>{active ? `${Math.floor(position)}s / 30s` : '30s preview'}</MetaLabel>
-    </div>
-  );
-}
