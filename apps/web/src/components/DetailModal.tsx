@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { ArrowCounterClockwise, DownloadSimple, ShareNetwork } from '@phosphor-icons/react';
+import {
+  ArrowCounterClockwise,
+  DownloadSimple,
+  MusicNotesSimple,
+  ShareNetwork,
+} from '@phosphor-icons/react';
 import { downloadStoryCard, shareMessage } from '../lib/share';
 import { useToast } from '../store/toast';
 import { MOOD_META, ZODIAC_META } from '../lib/constants';
 import { timeAgo } from '../lib/format';
 import { applyPageSeo, messageSeo, routeSeo } from '../lib/seo';
 import { startVibeBack } from '../lib/vibeBack';
+import { useLatestRequest } from '../lib/useLatestRequest';
 import { useAudioStore } from '../store/audio';
 import type { Message } from '../lib/types';
 import { StoryCard } from './StoryCard';
@@ -63,6 +69,39 @@ export function DetailModal({ message, onClose }: Props) {
     return () => applyPageSeo(routeSeo(pathname));
   }, [message, pathname]);
 
+  /*
+   * LRCLIB answers by track and artist, so the result is keyed by that pair:
+   * reopening the same whisper reuses the text, and a different one cannot
+   * show the previous lyrics while its own request is in flight. A miss is
+   * ordinary and renders nothing.
+   */
+  const lyricsFetcher = useLatestRequest();
+  const [lyrics, setLyrics] = useState<{ key: string; text: string } | null>(null);
+  const trackName = message?.trackName ?? '';
+  const artistName = message?.artistName ?? '';
+  const lyricsKey = trackName && artistName ? `${trackName}\u0000${artistName}` : '';
+
+  useEffect(() => {
+    if (!lyricsKey) return;
+
+    const req = lyricsFetcher.begin();
+    const key = lyricsKey;
+    const params = new URLSearchParams({ track_name: trackName, artist_name: artistName });
+
+    fetch(`https://lrclib.net/api/get?${params}`, { signal: req.signal })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: { plainLyrics?: unknown } | null) => {
+        if (req.stale()) return;
+        const text = typeof data?.plainLyrics === 'string' ? data.plainLyrics.trim() : '';
+        if (text) setLyrics({ key, text });
+      })
+      .catch(() => {
+        // Aborts and misses both leave the box out of the layout.
+      });
+  }, [artistName, lyricsFetcher, lyricsKey, trackName]);
+
+  const lyricText = lyrics?.key === lyricsKey ? lyrics.text : '';
+
   async function handleShare() {
     if (!message) return;
     setFeedback(null);
@@ -113,28 +152,52 @@ export function DetailModal({ message, onClose }: Props) {
             <h2 id={HEADING_ID} className="mt-2 font-serif text-3xl leading-tight text-ink">
               A song for {message.recipient}
             </h2>
+            <p className="mt-3 font-handwriting text-2xl leading-snug text-ink">
+              “{message.message}”
+            </p>
           </div>
 
-          <p className="font-handwriting text-2xl leading-snug text-ink">{message.message}</p>
-
           <div className="space-y-2">
-            <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper-alt p-3">
-              <CoverArt src={message.coverUrl} alt="" className="h-16 w-16" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-serif text-base text-ink">{message.trackName}</p>
-                <p className="truncate text-sm text-ink-soft">{message.artistName}</p>
-              </div>
-              {legacyPreview ? (
-                <PreviewToggle id={message.trackId} previewUrl={legacyPreview} size={17} />
-              ) : null}
-            </div>
-
             {canEmbed ? (
               <SpotifyEmbed
                 trackId={message.trackId}
                 height={152}
                 className="border border-[#2E1E22]"
               />
+            ) : (
+              // A legacy iTunes id has no Spotify embed, so its card and clip stay.
+              <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper-alt p-3">
+                <CoverArt src={message.coverUrl} alt="" className="h-16 w-16" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-serif text-base text-ink">{message.trackName}</p>
+                  <p className="truncate text-sm text-ink-soft">{message.artistName}</p>
+                </div>
+                {legacyPreview ? (
+                  <PreviewToggle id={message.trackId} previewUrl={legacyPreview} size={17} />
+                ) : null}
+              </div>
+            )}
+
+            {lyricText ? (
+              <div className="w-full rounded-xl border border-line bg-field/70 p-3.5 text-left">
+                <div className="mb-2 flex items-center gap-1.5">
+                  <MusicNotesSimple
+                    size={12}
+                    weight="light"
+                    aria-hidden
+                    className="text-ink-soft"
+                  />
+                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-soft">
+                    Lyrics
+                  </span>
+                </div>
+                <p
+                  tabIndex={0}
+                  className="max-h-24 overflow-y-auto pr-1 text-xs leading-relaxed whitespace-pre-line text-[#CFC3C6] [scrollbar-width:thin]"
+                >
+                  {lyricText}
+                </p>
+              </div>
             ) : null}
           </div>
 
