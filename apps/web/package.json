@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "check:api": "bun run scripts/api.check.ts",
+    "check:lyrics": "bun run scripts/lyrics.check.ts",
     "check:phosphor": "bun run scripts/phosphor.check.ts",
     "preview": "vite preview"
   },

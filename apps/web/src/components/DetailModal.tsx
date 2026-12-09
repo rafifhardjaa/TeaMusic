@@ -15,6 +15,7 @@ import { timeAgo } from '../lib/format';
 import { applyPageSeo, messageSeo, routeSeo } from '../lib/seo';
 import { startVibeBack } from '../lib/vibeBack';
 import { useLatestRequest } from '../lib/useLatestRequest';
+import { activeIndexAt, parseLyrics, type LyricLine } from '../lib/lyrics';
 import { useAudioStore } from '../store/audio';
 import type { Message } from '../lib/types';
 import { StoryCard } from './StoryCard';
@@ -23,7 +24,6 @@ import { MetaLabel } from './ui/Card';
 import { Modal } from './ui/Modal';
 import { CoverArt } from './ui/CoverArt';
 import { PreviewToggle } from './PreviewControls';
-import { SpotifyEmbed } from './SpotifyEmbed';
 
 const HEADING_ID = 'detail-modal-heading';
 
@@ -78,7 +78,7 @@ export function DetailModal({ message, onClose }: Props) {
    * ordinary and renders nothing.
    */
   const lyricsFetcher = useLatestRequest();
-  const [lyrics, setLyrics] = useState<{ key: string; lines: string[] } | null>(null);
+  const [lyrics, setLyrics] = useState<{ key: string; lines: LyricLine[] } | null>(null);
   const trackName = message?.trackName ?? '';
   const artistName = message?.artistName ?? '';
   const lyricsKey = trackName && artistName ? `${trackName}\u0000${artistName}` : '';
@@ -92,13 +92,9 @@ export function DetailModal({ message, onClose }: Props) {
 
     fetch(`https://lrclib.net/api/get?${params}`, { signal: req.signal })
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { plainLyrics?: unknown } | null) => {
+      .then((data: { syncedLyrics?: unknown; plainLyrics?: unknown } | null) => {
         if (req.stale()) return;
-        const plain = typeof data?.plainLyrics === 'string' ? data.plainLyrics : '';
-        const lines = plain
-          .split('\n')
-          .map((line) => line.trim())
-          .filter(Boolean);
+        const lines = parseLyrics(data);
         if (lines.length) setLyrics({ key, lines });
       })
       .catch(() => {
@@ -147,7 +143,6 @@ export function DetailModal({ message, onClose }: Props) {
   }
 
   const canEmbed = message ? SPOTIFY_TRACK_ID.test(message.trackId) : false;
-  const legacyPreview = message && !canEmbed ? message.previewUrl : '';
 
   return (
     <Modal open={open} onClose={onClose} labelledBy={HEADING_ID}>
@@ -163,35 +158,7 @@ export function DetailModal({ message, onClose }: Props) {
             </p>
           </div>
 
-          <div className="space-y-2">
-            {canEmbed ? (
-              <SpotifyEmbed
-                trackId={message.trackId}
-                height={152}
-                className="border border-[#2E1E22]"
-              />
-            ) : (
-              // A legacy iTunes id has no Spotify embed, so its card and clip stay.
-              <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper-alt p-3">
-                <CoverArt src={message.coverUrl} alt="" className="h-16 w-16" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate font-serif text-base text-ink">{message.trackName}</p>
-                  <p className="truncate text-sm text-ink-soft">{message.artistName}</p>
-                </div>
-                {legacyPreview ? (
-                  <PreviewToggle id={message.trackId} previewUrl={legacyPreview} size={17} />
-                ) : null}
-              </div>
-            )}
-
-            {lyricLines.length ? (
-              <LyricsCard
-                key={message.id}
-                lines={lyricLines}
-                coverUrl={message.coverUrl}
-              />
-            ) : null}
-          </div>
+          <NowPlayingCard key={message.id} message={message} lines={lyricLines} canEmbed={canEmbed} />
 
           {message.zodiac || message.mood ? (
             <div className="flex flex-wrap items-center gap-2">
@@ -237,93 +204,160 @@ export function DetailModal({ message, onClose }: Props) {
   );
 }
 
-/** 55% keeps white text clear of the tint while the hue still reads. */
+/** 50% keeps white text clear of the tint while the hue still reads. */
 function darkenCover(hex: string): string {
   const channel = (offset: number) =>
-    Math.round(parseInt(hex.slice(offset, offset + 2), 16) * 0.55)
+    Math.round(parseInt(hex.slice(offset, offset + 2), 16) * 0.5)
       .toString(16)
       .padStart(2, '0');
   return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
-const FALLBACK_LYRICS_BG = '#3B151E';
+const FALLBACK_BG = '#3B151E';
 
-function LyricsCard({ lines, coverUrl }: { lines: string[]; coverUrl: string }) {
-  const tint = useCoverColor(coverUrl);
-  const background = tint ? darkenCover(tint) : FALLBACK_LYRICS_BG;
-  const [activeLine, setActiveLine] = useState(0);
-  const [expanded, setExpanded] = useState(false);
+function NowPlayingCard({
+  message,
+  lines,
+  canEmbed,
+}: {
+  message: Message;
+  lines: LyricLine[];
+  canEmbed: boolean;
+}) {
+  const tint = useCoverColor(message.coverUrl);
+  const background = tint ? darkenCover(tint) : FALLBACK_BG;
+  const frameRef = useRef<HTMLIFrameElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-  const [overflowing, setOverflowing] = useState(false);
+  const scrolled = useRef(false);
+  const [clock, setClock] = useState<{ position: number; duration: number } | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState(false);
 
-  // The fade only belongs over text that is actually cut off.
+  // The embed posts its clock on this channel; its origin and window are both
+  // checked so a player in the composer behind the dialog cannot drive these lines.
   useEffect(() => {
-    const list = listRef.current;
-    if (!list) return;
+    const frame = frameRef.current;
+    if (!frame) return;
 
-    const check = () => setOverflowing(list.scrollHeight > list.clientHeight + 1);
-    check();
-    const observer = new ResizeObserver(check);
-    observer.observe(list);
-    return () => observer.disconnect();
-  }, [expanded, lines]);
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== 'https://open.spotify.com' || event.source !== frame.contentWindow) return;
+      const data = event.data as {
+        type?: unknown;
+        payload?: { position?: unknown; duration?: unknown; isPaused?: unknown };
+      } | null;
+      if (data?.type !== 'playback_update') return;
+      const payload = data.payload;
+      if (typeof payload?.position !== 'number') return;
+
+      if (payload.isPaused) setPicked(null);
+      setClock({
+        position: payload.position,
+        duration: typeof payload.duration === 'number' ? payload.duration : 0,
+      });
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, [canEmbed, message.id]);
+
+  // A tap wins over the clock; pausing hands control back to playback.
+  const clockIndex = clock ? activeIndexAt(lines, clock.position, clock.duration) : -1;
+  const activeLine = picked ?? (clockIndex >= 0 ? clockIndex : 0);
+
+  // The first pass is the mount, where line 0 is already in place; following it
+  // would scroll the dialog for no reason.
+  useEffect(() => {
+    if (!scrolled.current) {
+      scrolled.current = true;
+      return;
+    }
+    const node = listRef.current?.children[activeLine];
+    if (node instanceof HTMLElement) {
+      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [activeLine]);
 
   return (
     <div
-      className="rounded-2xl p-5 shadow-lg transition-colors duration-500"
+      className="w-full overflow-hidden rounded-2xl border border-white/10 shadow-xl transition-colors duration-500"
       style={{ backgroundColor: background }}
     >
-      <div className="mb-3 flex items-center justify-between">
-        <span className="text-xs font-bold tracking-wider text-white/80 uppercase">Lyrics</span>
-        <button
-          type="button"
-          onClick={() => setExpanded((value) => !value)}
-          aria-expanded={expanded}
-          aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
-          className="flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40"
-        >
-          {expanded ? (
-            <ArrowsInSimple size={14} weight="bold" />
-          ) : (
-            <ArrowsOutSimple size={14} weight="bold" />
-          )}
-        </button>
-      </div>
-
-      <div className="relative">
-        <div
-          ref={listRef}
-          className={`hide-scrollbar space-y-2.5 overflow-y-auto pr-1 ${expanded ? 'max-h-80' : 'max-h-44'}`}
-        >
-          {lines.map((line, index) => {
-            const active = index === activeLine;
-            return (
-              <button
-                key={index}
-                type="button"
-                onClick={() => setActiveLine(index)}
-                className={`block w-full cursor-pointer text-left font-sans text-lg leading-snug font-bold tracking-tight transition-all duration-200 sm:text-xl ${
-                  active
-                    ? 'origin-left scale-[1.01] text-white opacity-100'
-                    : 'text-white/45 hover:text-white/80'
-                }`}
-              >
-                {line}
-              </button>
-            );
-          })}
+      {canEmbed ? (
+        <iframe
+          ref={frameRef}
+          title="Spotify player"
+          src={`https://open.spotify.com/embed/track/${message.trackId}?utm_source=generator&theme=0`}
+          width="100%"
+          height={80}
+          className="block border-0"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          loading="lazy"
+        />
+      ) : (
+        // A legacy iTunes id has no Spotify embed, so its identity and clip stay.
+        <div className="flex items-center gap-4 p-3">
+          <CoverArt src={message.coverUrl} alt="" className="h-16 w-16" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-serif text-base text-white/90">{message.trackName}</p>
+            <p className="truncate text-sm text-white/60">{message.artistName}</p>
+          </div>
+          {message.previewUrl ? (
+            <PreviewToggle id={message.trackId} previewUrl={message.previewUrl} size={17} />
+          ) : null}
         </div>
+      )}
 
-        {expanded || !overflowing ? null : (
+      {lines.length ? (
+        <div className="border-t border-white/10 px-5 pt-3.5 pb-4">
+          <div className="mb-2.5 flex items-center justify-between">
+            <span className="text-[11px] font-bold tracking-wider text-white/75 uppercase">
+              Lyrics
+            </span>
+            <button
+              type="button"
+              onClick={() => setExpanded((value) => !value)}
+              aria-expanded={expanded}
+              aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
+              className="flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40"
+            >
+              {expanded ? (
+                <ArrowsInSimple size={14} weight="bold" />
+              ) : (
+                <ArrowsOutSimple size={14} weight="bold" />
+              )}
+            </button>
+          </div>
+
           <div
-            aria-hidden
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-10"
-            style={{ backgroundImage: `linear-gradient(to top, ${background}, transparent)` }}
-          />
-        )}
-      </div>
+            ref={listRef}
+            className={`hide-scrollbar space-y-2 overflow-y-auto pr-1 ${
+              expanded ? 'max-h-72' : 'max-h-40'
+            }`}
+          >
+            {lines.map((line, index) => {
+              const active = index === activeLine;
+              return (
+                <button
+                  key={index}
+                  type="button"
+                  onClick={() => {
+                    setPicked(index);
+                  }}
+                  className={`block w-full cursor-pointer text-left font-sans font-bold text-base leading-snug tracking-tight transition-all duration-300 sm:text-lg ${
+                    active
+                      ? 'origin-left scale-[1.01] text-white opacity-100'
+                      : 'text-white/40 hover:text-white/75'
+                  }`}
+                >
+                  {line.text}
+                </button>
+              );
+            })}
+          </div>
 
-      <p className="mt-3 text-[11px] font-medium text-white/50">Lyrics provided by LRCLIB</p>
+          <p className="mt-2.5 text-[10px] font-medium text-white/45">Lyrics provided by LRCLIB</p>
+        </div>
+      ) : null}
     </div>
   );
 }
