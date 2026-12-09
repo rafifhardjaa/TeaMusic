@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowSquareOut, MagicWand, Play } from '@phosphor-icons/react';
+import { MagicWand } from '@phosphor-icons/react';
 import { searchTracks } from '../lib/api';
 import { gsap, useGsap } from '../lib/gsap';
 import { MOOD_META, ZODIAC_META, mixQuery } from '../lib/constants';
@@ -7,9 +7,9 @@ import { useToast } from '../store/toast';
 import { useComposer } from '../store/composer';
 import type { Track } from '../lib/types';
 import { TrackRow } from './TrackPicker';
-import { PreviewToggle } from './PreviewControls';
 import { CoverArt } from './ui/CoverArt';
 import { MetaLabel } from './ui/Card';
+import { SpotifyEmbed } from './SpotifyEmbed';
 
 /** How many candidates the mixer offers. Spotify caps a search at 10. */
 const MIX_CANDIDATES = 6;
@@ -26,9 +26,6 @@ export function PreviewCard() {
   const setTrack = useComposer((state) => state.setTrack);
   const zodiac = useComposer((state) => state.zodiac);
   const mood = useComposer((state) => state.mood);
-
-  // Playback state is read by PreviewToggle, which subscribes on its own, so
-  // this panel no longer re-renders when a clip starts or stops.
   const showToast = useToast((state) => state.show);
 
   const [busy, setBusy] = useState(false);
@@ -52,14 +49,6 @@ export function PreviewCard() {
         scrollTrigger: { trigger: root, start: 'top 90%', once: true },
       },
     );
-  }, []);
-
-  // One revolution every two seconds. The record is small and the palette is
-  // low contrast, so anything slower reads as a static dot.
-  const vinylRef = useGsap<HTMLDivElement>(({ root, gsap: g }) => {
-    g.matchMedia().add('(prefers-reduced-motion: no-preference)', () => {
-      g.to(root, { rotation: 360, duration: 2, ease: 'none', repeat: -1 });
-    });
   }, []);
 
   // Crossfade the artwork when the track changes, as in the prototype.
@@ -120,103 +109,82 @@ export function PreviewCard() {
       {/* Phones lose ~90px of height and 12px of padding: the card still reads
           as the centerpiece, but it no longer pushes the pickers off-screen. */}
       <div className="relative flex min-h-[340px] flex-col overflow-hidden rounded-[1.5rem] border border-line/60 bg-paper-alt p-5 shadow-soft sm:min-h-[430px] sm:p-8">
-        {/* Crimson light behind the vinyl, so the card reads as a lit room. */}
+        {/* Crimson light behind the record, so the card reads as a lit room. */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
           style={{ background: 'radial-gradient(circle at 50% 30%, rgba(158,27,50,0.22), transparent 70%)' }}
         />
-        <div className="relative z-10 flex items-center justify-between">
-          <MetaLabel>
+
+        <div className="relative z-10 flex flex-1 flex-col items-center justify-center py-4 text-center sm:py-6">
+          {/*
+            The only moving part of the card. It turns while a track is on it,
+            and stops under prefers-reduced-motion. The grooves alone are
+            rotationally symmetric, so the read comes from the sheen and the
+            high-contrast label.
+          */}
+          <div
+            aria-hidden
+            className={`relative h-36 w-36 shrink-0 rounded-full border border-[#3A242A] bg-[radial-gradient(circle,#1c1618_0%,#0c090a_100%)] shadow-[0_0_30px_rgba(158,27,50,0.3)] ${
+              track ? 'motion-safe:animate-[spin_6s_linear_infinite]' : ''
+            }`}
+          >
+            <div
+              className="absolute inset-0 rounded-full"
+              style={{
+                backgroundImage:
+                  'repeating-radial-gradient(circle at center, rgba(255,255,255,0.05) 0 1px, transparent 1px 3px)',
+              }}
+            />
+            <div
+              className="absolute inset-0 rounded-full"
+              style={{
+                background:
+                  'conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.1) 40deg, transparent 100deg)',
+              }}
+            />
+            <div
+              ref={coverRef}
+              className="absolute top-1/2 left-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full border-2 border-[#0E0A0B]"
+            >
+              {track ? (
+                <CoverArt src={track.coverUrl} alt="" rounded="rounded-full" className="h-full w-full" />
+              ) : (
+                <div className="h-full w-full rounded-full bg-field" />
+              )}
+              <div className="absolute top-1/2 left-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0E0A0B]" />
+            </div>
+          </div>
+
+          <MetaLabel className="mt-6">
             To: <span className="text-ink">{recipient.trim() || 'Someone'}</span>
           </MetaLabel>
 
-          <div className="relative h-9 w-9 shrink-0 opacity-80 sm:h-10 sm:w-10">
-            {/*
-              Grooves alone are rotationally symmetric and therefore invisible
-              in motion, so the read comes from the off-centre sheen and the
-              high-contrast label.
-            */}
-            <div
-              ref={vinylRef}
-              className="absolute inset-0 rounded-full bg-[#0B0708] shadow-sm"
-              style={{
-                backgroundImage:
-                  'repeating-radial-gradient(circle at center, rgba(255,255,255,0.09) 0 1px, transparent 1px 3px)',
-              }}
-            >
-              <div
-                className="absolute inset-0 rounded-full"
-                style={{
-                  background:
-                    'conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.22) 50deg, transparent 110deg)',
-                }}
-              />
-              <div className="absolute inset-1 rounded-full border border-white/15" />
-              <div className="absolute top-1/2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-crimson shadow-[0_0_10px_rgba(158,27,50,0.8)]" />
-            </div>
-          </div>
-        </div>
-
-        <div className="z-10 flex flex-1 items-center justify-center py-6 sm:py-10">
-          <p className="px-2 text-center font-handwriting text-2xl leading-relaxed text-ink sm:text-3xl md:text-4xl">
+          <p className="mt-3 max-w-sm px-1 font-handwriting text-2xl leading-relaxed text-ink sm:text-3xl">
             {message.trim() || 'Write a message to see it here...'}
           </p>
         </div>
 
-        {/* Track row */}
-        <div className="group relative z-10 mt-auto flex items-center gap-4 rounded-2xl border border-[#3A242A] bg-[#1F1619]/85 p-3 backdrop-blur-md transition-colors hover:border-accent">
-          <div
-            ref={coverRef}
-            className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-line/50 shadow-sm sm:h-14 sm:w-14"
-          >
-            {track ? (
-              <>
-                <CoverArt src={track.coverUrl} alt="" className="h-full w-full" rounded="rounded-none" />
-                <div className="absolute inset-0 flex items-center justify-center bg-black/25 opacity-0 transition-opacity group-hover:opacity-100">
-                  <Play size={20} weight="fill" className="text-white" />
-                </div>
-              </>
-            ) : (
-              <div className="flex h-full w-full items-center justify-center bg-field">
+        <div className="relative z-10 mt-auto">
+          {track ? (
+            <SpotifyEmbed trackId={track.id} height={80} />
+          ) : (
+            <div className="flex items-center gap-4 rounded-2xl border border-[#3A242A] bg-[#1F1619]/85 p-3 backdrop-blur-md">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-field">
                 <MetaLabel>Select</MetaLabel>
               </div>
-            )}
-          </div>
-
-          <div className="flex min-w-0 flex-1 flex-col justify-center overflow-hidden">
-            <span className="truncate text-[15px] leading-tight font-semibold text-ink">
-              {track ? track.name : 'No track selected'}
-            </span>
-            <span className="mt-0.5 truncate text-[13px] text-ink-soft">
-              {track
-                ? track.artist
-                : zodiac && mood
-                  ? `${ZODIAC_META[zodiac].label} + ${MOOD_META[mood].label}`
-                  : 'Mix zodiac & mood'}
-            </span>
-          </div>
-
-          {track?.previewUrl ? (
-            <PreviewToggle
-              id={track.id}
-              previewUrl={track.previewUrl}
-              size={17}
-              className="ml-auto"
-            />
-          ) : null}
-
-          {track?.externalUrl ? (
-            <a
-              href={track.externalUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Open in Spotify"
-              className={`shrink-0 rounded-full p-2 text-ink-soft transition-colors hover:text-accent ${track.previewUrl ? '' : 'ml-auto'}`}
-            >
-              <ArrowSquareOut size={17} weight="light" />
-            </a>
-          ) : null}
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-[15px] leading-tight font-semibold text-ink">
+                  No track selected
+                </span>
+                <span className="mt-0.5 truncate text-[13px] text-ink-soft">
+                  {zodiac && mood
+                    ? `${ZODIAC_META[zodiac].label} + ${MOOD_META[mood].label}`
+                    : 'Mix zodiac & mood'}
+                </span>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 

@@ -46,6 +46,28 @@
   --shadow-lift: 0 12px 40px rgb(0 0 0 / 0.55);
 }
 
+/*
+ * The vinyl turns while a track sits on the card, and the two whisper rows drift
+ * so the band reads as continuous. Both are declared here because the utilities
+ * that use them set their own duration, so Tailwind does not emit the frames.
+ * The marquee loop is seamless: the track holds two copies of its cards and
+ * slides by exactly half its width.
+ */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes whisper-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
