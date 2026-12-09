@@ -44,9 +44,10 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
   const palette = FALLBACK_PALETTE;
   const tint = useCoverColor(message.coverUrl);
 
-  // Extracted covers glow at 0.45, the terracotta fallback at 0.5: soft enough
-  // to tint the alabaster without moving the ink off paper.
-  const aura = tint ? hexToRgba(tint, 0.45) : hexToRgba(palette.primary, 0.5);
+  // The cover's dominant colour at 35%, or crimson at 45% when the sample is
+  // not ready. Screen blending keeps the glow light on obsidian instead of
+  // multiplying it into the background.
+  const aura = tint ? hexToRgba(tint, 0.35) : hexToRgba(palette.primary, 0.45);
 
   const zodiac = message.zodiac ? ZODIAC_META[message.zodiac].label : '';
   const mood = message.mood ? MOOD_META[message.mood].label : '';
@@ -54,39 +55,47 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
   return (
     <div
       ref={ref}
-      className="pointer-events-none fixed -left-[20000px] top-0 flex h-[1920px] w-[1080px] flex-col items-center overflow-hidden bg-paper select-none"
+      className="pointer-events-none fixed -left-[20000px] top-0 flex h-[1920px] w-[1080px] flex-col items-center overflow-hidden bg-paper pt-28 pb-32 select-none"
       style={{ width: 1080, height: 1920, color: palette.ink }}
     >
       {/* Dynamic aura glow, tinted by the cover art's dominant colour. */}
       <div
         aria-hidden
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full mix-blend-multiply"
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full mix-blend-screen"
         style={{
-          width: 1200,
-          height: 1200,
-          background: `radial-gradient(circle, ${aura} 0%, rgba(244, 242, 236, 0) 70%)`,
-          filter: 'blur(100px)',
+          width: 1400,
+          height: 1400,
+          background: `radial-gradient(circle, ${aura} 0%, rgba(14, 10, 11, 0) 70%)`,
+          filter: 'blur(120px)',
         }}
       />
 
       {/* Film-grain texture over everything flat. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 mix-blend-multiply"
-        style={{ opacity: 0.06, backgroundImage: NOISE }}
+        className="pointer-events-none absolute inset-0 opacity-[0.10] mix-blend-overlay"
+        style={{ backgroundImage: NOISE }}
       />
 
-      {/* Top header, padded clear of the profile row overlay. */}
-      <div className="z-10 flex w-full items-center justify-between px-20 pt-32">
-        <h1 className="font-serif font-bold tracking-tight italic" style={{ fontSize: 52 }}>TeaMusic.</h1>
+      {/* Top header, inside the safe zone. */}
+      <div className="z-10 flex w-full items-center justify-between px-20">
+        <h1 className="font-serif font-bold tracking-tight italic" style={{ fontSize: 52 }}>
+          TeaMusic.
+        </h1>
         <div className="flex gap-4">
           {zodiac ? (
-            <span className="rounded-full border border-ink/20 bg-white/10 px-6 py-2 font-mono tracking-widest text-ink/70 uppercase backdrop-blur-md" style={{ fontSize: 24 }}>
+            <span
+              className="rounded-full border border-white/15 bg-white/5 px-6 py-2 font-mono tracking-widest text-ink/70 uppercase"
+              style={{ fontSize: 24 }}
+            >
               {zodiac}
             </span>
           ) : null}
           {mood ? (
-            <span className="rounded-full border border-ink/20 bg-white/10 px-6 py-2 font-mono tracking-widest text-ink/70 uppercase backdrop-blur-md" style={{ fontSize: 24 }}>
+            <span
+              className="rounded-full border border-white/15 bg-white/5 px-6 py-2 font-mono tracking-widest text-ink/70 uppercase"
+              style={{ fontSize: 24 }}
+            >
               {mood}
             </span>
           ) : null}
@@ -94,21 +103,32 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
       </div>
 
       {/* Main message, vertically centred between header and widget. */}
-      <div className="z-10 -mt-20 flex w-full flex-1 flex-col items-center justify-center px-24">
-        <div className="mb-8 font-mono uppercase opacity-50" style={{ fontSize: 28, letterSpacing: '0.2em' }}>
+      <div className="z-10 flex w-full flex-1 flex-col items-center justify-center px-24">
+        <div
+          className="mb-8 font-mono uppercase opacity-50"
+          style={{ fontSize: 28, letterSpacing: '0.2em' }}
+        >
           A Song For
         </div>
-        <h2 className="mb-12 font-serif font-bold" style={{ fontSize: 120 }}>{message.recipient}</h2>
+        <h2 className="mb-12 font-serif font-bold" style={{ fontSize: 120 }}>
+          {message.recipient}
+        </h2>
 
         <p className="font-handwriting w-[90%] text-center leading-tight" style={{ fontSize: 80 }}>
-          <span className="mr-2 font-serif text-accent" style={{ fontSize: 90 }}>“</span>
+          <span className="mr-2 font-serif text-accent" style={{ fontSize: 90 }}>
+            “
+          </span>
           {snippet(message.message)}
-          <span className="ml-2 font-serif text-accent" style={{ fontSize: 90 }}>”</span>
+          <span className="ml-2 font-serif text-accent" style={{ fontSize: 90 }}>
+            ”
+          </span>
         </p>
       </div>
 
-      {/* Glassmorphism music widget, lifted clear of the reply bar overlay. */}
-      <div className="z-10 mb-40 flex items-center gap-10 rounded-[40px] border border-white/40 bg-white/30 p-8 shadow-2xl backdrop-blur-2xl" style={{ width: 850 }}>
+      {/* Glassmorphism music widget, dark velvet over the aura. */}
+      <div
+        className="z-10 flex w-[850px] items-center gap-10 rounded-3xl border border-white/15 bg-[#1F1619]/85 p-8 shadow-2xl"
+      >
         <CoverArt
           src={message.coverUrl}
           alt=""
@@ -117,14 +137,18 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
           viaProxy
         />
         <div className="flex min-w-0 flex-1 flex-col justify-center overflow-hidden">
-          <h3 className="truncate font-bold leading-tight" style={{ fontSize: 52 }}>{message.trackName}</h3>
-          <p className="mt-2 truncate opacity-70" style={{ fontSize: 36 }}>{message.artistName}</p>
+          <h3 className="truncate font-bold leading-tight" style={{ fontSize: 52 }}>
+            {message.trackName}
+          </h3>
+          <p className="mt-2 truncate opacity-70" style={{ fontSize: 36 }}>
+            {message.artistName}
+          </p>
         </div>
         <div
           aria-hidden
-          className="mr-6 flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-ink shadow-xl"
+          className="mr-6 flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-crimson shadow-[0_0_40px_rgba(158,27,50,0.55)]"
         >
-          <div className="ml-2 h-0 w-0 border-t-[12px] border-t-transparent border-l-[20px] border-l-white border-b-[12px] border-b-transparent" />
+          <div className="ml-2 h-0 w-0 border-t-[12px] border-t-transparent border-l-[20px] border-l-ink border-b-[12px] border-b-transparent" />
         </div>
       </div>
 
