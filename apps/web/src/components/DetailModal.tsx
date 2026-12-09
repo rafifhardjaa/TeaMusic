@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowCounterClockwise,
+  ArrowsInSimple,
+  ArrowsOutSimple,
   DownloadSimple,
-  MusicNotesSimple,
   ShareNetwork,
 } from '@phosphor-icons/react';
 import { downloadStoryCard, shareMessage } from '../lib/share';
+import { useCoverColor } from '../lib/coverColor';
 import { useToast } from '../store/toast';
 import { MOOD_META, ZODIAC_META } from '../lib/constants';
 import { timeAgo } from '../lib/format';
@@ -71,12 +73,12 @@ export function DetailModal({ message, onClose }: Props) {
 
   /*
    * LRCLIB answers by track and artist, so the result is keyed by that pair:
-   * reopening the same whisper reuses the text, and a different one cannot
+   * reopening the same whisper reuses the lines, and a different one cannot
    * show the previous lyrics while its own request is in flight. A miss is
    * ordinary and renders nothing.
    */
   const lyricsFetcher = useLatestRequest();
-  const [lyrics, setLyrics] = useState<{ key: string; text: string } | null>(null);
+  const [lyrics, setLyrics] = useState<{ key: string; lines: string[] } | null>(null);
   const trackName = message?.trackName ?? '';
   const artistName = message?.artistName ?? '';
   const lyricsKey = trackName && artistName ? `${trackName}\u0000${artistName}` : '';
@@ -92,15 +94,19 @@ export function DetailModal({ message, onClose }: Props) {
       .then((response) => (response.ok ? response.json() : null))
       .then((data: { plainLyrics?: unknown } | null) => {
         if (req.stale()) return;
-        const text = typeof data?.plainLyrics === 'string' ? data.plainLyrics.trim() : '';
-        if (text) setLyrics({ key, text });
+        const plain = typeof data?.plainLyrics === 'string' ? data.plainLyrics : '';
+        const lines = plain
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean);
+        if (lines.length) setLyrics({ key, lines });
       })
       .catch(() => {
-        // Aborts and misses both leave the box out of the layout.
+        // Aborts and misses both leave the card out of the layout.
       });
   }, [artistName, lyricsFetcher, lyricsKey, trackName]);
 
-  const lyricText = lyrics?.key === lyricsKey ? lyrics.text : '';
+  const lyricLines = lyrics?.key === lyricsKey ? lyrics.lines : [];
 
   async function handleShare() {
     if (!message) return;
@@ -178,26 +184,12 @@ export function DetailModal({ message, onClose }: Props) {
               </div>
             )}
 
-            {lyricText ? (
-              <div className="w-full rounded-xl border border-line bg-field/70 p-3.5 text-left">
-                <div className="mb-2 flex items-center gap-1.5">
-                  <MusicNotesSimple
-                    size={12}
-                    weight="light"
-                    aria-hidden
-                    className="text-ink-soft"
-                  />
-                  <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-soft">
-                    Lyrics
-                  </span>
-                </div>
-                <p
-                  tabIndex={0}
-                  className="max-h-24 overflow-y-auto pr-1 text-xs leading-relaxed whitespace-pre-line text-[#CFC3C6] [scrollbar-width:thin]"
-                >
-                  {lyricText}
-                </p>
-              </div>
+            {lyricLines.length ? (
+              <LyricsCard
+                key={message.id}
+                lines={lyricLines}
+                coverUrl={message.coverUrl}
+              />
             ) : null}
           </div>
 
@@ -242,6 +234,97 @@ export function DetailModal({ message, onClose }: Props) {
         </div>
       ) : null}
     </Modal>
+  );
+}
+
+/** 55% keeps white text clear of the tint while the hue still reads. */
+function darkenCover(hex: string): string {
+  const channel = (offset: number) =>
+    Math.round(parseInt(hex.slice(offset, offset + 2), 16) * 0.55)
+      .toString(16)
+      .padStart(2, '0');
+  return `#${channel(1)}${channel(3)}${channel(5)}`;
+}
+
+const FALLBACK_LYRICS_BG = '#3B151E';
+
+function LyricsCard({ lines, coverUrl }: { lines: string[]; coverUrl: string }) {
+  const tint = useCoverColor(coverUrl);
+  const background = tint ? darkenCover(tint) : FALLBACK_LYRICS_BG;
+  const [activeLine, setActiveLine] = useState(0);
+  const [expanded, setExpanded] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+  const [overflowing, setOverflowing] = useState(false);
+
+  // The fade only belongs over text that is actually cut off.
+  useEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+
+    const check = () => setOverflowing(list.scrollHeight > list.clientHeight + 1);
+    check();
+    const observer = new ResizeObserver(check);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [expanded, lines]);
+
+  return (
+    <div
+      className="rounded-2xl p-5 shadow-lg transition-colors duration-500"
+      style={{ backgroundColor: background }}
+    >
+      <div className="mb-3 flex items-center justify-between">
+        <span className="text-xs font-bold tracking-wider text-white/80 uppercase">Lyrics</span>
+        <button
+          type="button"
+          onClick={() => setExpanded((value) => !value)}
+          aria-expanded={expanded}
+          aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
+          className="flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40"
+        >
+          {expanded ? (
+            <ArrowsInSimple size={14} weight="bold" />
+          ) : (
+            <ArrowsOutSimple size={14} weight="bold" />
+          )}
+        </button>
+      </div>
+
+      <div className="relative">
+        <div
+          ref={listRef}
+          className={`hide-scrollbar space-y-2.5 overflow-y-auto pr-1 ${expanded ? 'max-h-80' : 'max-h-44'}`}
+        >
+          {lines.map((line, index) => {
+            const active = index === activeLine;
+            return (
+              <button
+                key={index}
+                type="button"
+                onClick={() => setActiveLine(index)}
+                className={`block w-full cursor-pointer text-left font-sans text-lg leading-snug font-bold tracking-tight transition-all duration-200 sm:text-xl ${
+                  active
+                    ? 'origin-left scale-[1.01] text-white opacity-100'
+                    : 'text-white/45 hover:text-white/80'
+                }`}
+              >
+                {line}
+              </button>
+            );
+          })}
+        </div>
+
+        {expanded || !overflowing ? null : (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 bottom-0 h-10"
+            style={{ backgroundImage: `linear-gradient(to top, ${background}, transparent)` }}
+          />
+        )}
+      </div>
+
+      <p className="mt-3 text-[11px] font-medium text-white/50">Lyrics provided by LRCLIB</p>
+    </div>
   );
 }
 
