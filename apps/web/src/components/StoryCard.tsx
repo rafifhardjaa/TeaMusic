@@ -31,11 +31,10 @@ function hexToRgba(hex: string, alpha: number): string {
  * captures the node at its intrinsic size rather than its responsive one, and
  * it forwards its ref so the caller can hand html-to-image the card itself.
  *
- * The root is `fixed` so it is out of flow entirely: this node is 1920px tall
- * and is mounted inside the detail modal, so any in-flow positioning would add
- * 1920px of phantom scroll height to the dialog. It must not be `relative` as
- * well — Tailwind v4 emits `.relative` after `.absolute`, so listing both
- * leaves the later one winning and puts the card back into flow.
+ * Callers mount this inside a fixed, zero-size, overflow-hidden wrapper, so
+ * the 1920px-tall card never contributes to document scroll height. The root
+ * itself must stay `relative` (never also `fixed`): a fixed root escapes the
+ * wrapper's clip.
  */
 export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
   { message, shareUrl },
@@ -55,7 +54,7 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
   return (
     <div
       ref={ref}
-      className="pointer-events-none fixed -left-[20000px] top-0 flex h-[1920px] w-[1080px] flex-col items-center overflow-hidden bg-[#181214] pt-28 pb-32 select-none"
+      className="pointer-events-none relative flex h-[1920px] w-[1080px] flex-col items-center overflow-hidden bg-[#181214] pt-28 pb-32 opacity-100 select-none"
       style={{ width: 1080, height: 1920, color: palette.ink }}
     >
       {/* Dynamic aura glow, tinted by the cover art's dominant colour. */}

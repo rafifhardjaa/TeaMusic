@@ -199,7 +199,14 @@ export function DetailModal({ message, onClose }: Props) {
 
           {feedback ? <MetaLabel className="block">{feedback}</MetaLabel> : null}
 
-          <StoryCard key={message.id} ref={storyRef} message={message} shareUrl={shareUrl} />
+          {/* Zero-footprint clip: the 1920px export card must not add scroll
+              height inside the dialog (or the page behind it). */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none fixed top-0 left-0 -z-50 h-0 w-0 overflow-hidden opacity-0"
+          >
+            <StoryCard key={message.id} ref={storyRef} message={message} shareUrl={shareUrl} />
+          </div>
         </div>
       ) : null}
     </Modal>
@@ -237,27 +244,37 @@ function NowPlayingCard({
   const [picked, setPicked] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
 
-  // The embed posts its clock on this channel; its origin and window are both
-  // checked so a player in the composer behind the dialog cannot drive these lines.
+  // The embed posts its clock on this channel. Origin is the trust boundary;
+  // the payload arrives either bare or nested, and sometimes as a JSON string.
   useEffect(() => {
-    const frame = frameRef.current;
-    if (!frame) return;
-
     const onMessage = (event: MessageEvent) => {
-      if (event.origin !== 'https://open.spotify.com' || event.source !== frame.contentWindow) return;
-      const data = event.data as {
+      if (event.origin !== 'https://open.spotify.com') return;
+
+      let raw: unknown = event.data;
+      if (typeof raw === 'string') {
+        try {
+          raw = JSON.parse(raw);
+        } catch {
+          return;
+        }
+      }
+      type PlaybackPayload = {
         type?: unknown;
-        payload?: { position?: unknown; duration?: unknown; isPaused?: unknown };
-      } | null;
-      if (data?.type !== 'playback_update') return;
-      const payload = data.payload;
+        position?: unknown;
+        duration?: unknown;
+        isPaused?: unknown;
+      };
+      const data = raw as { type?: unknown; payload?: PlaybackPayload } | null;
+      const payload: PlaybackPayload | null = data?.payload ?? (data as PlaybackPayload | null);
+      if (data?.type !== 'playback_update' && payload?.type !== 'playback_update') return;
       if (typeof payload?.position !== 'number') return;
 
-      if (payload.isPaused) setPicked(null);
+      // A fresh position from the player retakes the highlight from any tap.
+      setPicked(null);
       setClock({
         position: payload.position,
         duration: typeof payload.duration === 'number' ? payload.duration : 0,
-        paused: Boolean(payload.isPaused),
+        paused: typeof payload.isPaused === 'boolean' ? payload.isPaused : Boolean(payload.isPaused),
       });
     };
 
@@ -271,18 +288,30 @@ function NowPlayingCard({
   const paused = clock?.paused ?? true;
   const timed = lines.some((line) => line.timeMs !== null);
 
+  // Spotify throttles its playback_postMessages, so between them the clock
+  // it last reported is advanced locally. The next message re-anchors it.
+  useEffect(() => {
+    if (paused || !timed) return;
+    const timer = setInterval(() => {
+      setClock((prev) => (prev ? { ...prev, position: prev.position + 200 } : prev));
+    }, 200);
+    return () => clearInterval(timer);
+  }, [paused, timed]);
+
   // The first pass is the mount, where line 0 is already in place; following it
-  // would scroll the dialog for no reason.
+  // would scroll the dialog for no reason. Only playback drives the scroll:
+  // a tap while paused highlights without moving the list.
   useEffect(() => {
     if (!scrolled.current) {
       scrolled.current = true;
       return;
     }
+    if (paused || !timed) return;
     const node = listRef.current?.children[activeLine];
     if (node instanceof HTMLElement) {
       node.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
-  }, [activeLine]);
+  }, [activeLine, paused, timed]);
 
   return (
     <div
@@ -334,7 +363,7 @@ function NowPlayingCard({
               </span>
             ) : timed ? (
               <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/70 normal-case">
-                <Waveform size={13} className="text-white/70" />
+                <Waveform size={13} className="text-white/80" />
                 Synced
               </span>
             ) : null}
@@ -357,7 +386,7 @@ function NowPlayingCard({
           <div
             ref={listRef}
             className={`hide-scrollbar space-y-2 overflow-y-auto pr-1 ${
-              expanded ? 'max-h-72' : 'max-h-40'
+              expanded ? 'max-h-72' : 'max-h-[240px]'
             }`}
           >
             {lines.map((line, index) => {
@@ -369,10 +398,10 @@ function NowPlayingCard({
                   onClick={() => {
                     setPicked(index);
                   }}
-                  className={`block w-full cursor-pointer text-left font-sans font-bold text-base leading-snug tracking-tight transition-all duration-300 sm:text-lg ${
+                  className={`block w-full cursor-pointer text-left font-sans text-base leading-snug tracking-tight transition-all duration-200 sm:text-lg ${
                     active
-                      ? 'origin-left scale-[1.01] text-white opacity-100'
-                      : 'text-white/40 hover:text-white/75'
+                      ? 'origin-left scale-[1.01] font-semibold text-white'
+                      : 'text-white/50 hover:text-white/80'
                   }`}
                 >
                   {line.text}

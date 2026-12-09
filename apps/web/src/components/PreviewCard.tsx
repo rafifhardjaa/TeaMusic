@@ -236,8 +236,16 @@ export function PreviewCard() {
         </div>
       ) : null}
 
-      {/* Offscreen export target, same parking as the send confirmation. */}
-      {draft ? <StoryCard message={draft} ref={storyRef} /> : null}
+      {/* Offscreen export target in a zero-footprint clip, same parking as the
+          send confirmation, so the 1920px card never stretches the page. */}
+      {draft ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed top-0 left-0 -z-50 h-0 w-0 overflow-hidden opacity-0"
+        >
+          <StoryCard message={draft} ref={storyRef} />
+        </div>
+      ) : null}
     </div>
   );
 }
