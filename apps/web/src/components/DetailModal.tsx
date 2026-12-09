@@ -17,10 +17,11 @@ import { MetaLabel } from './ui/Card';
 import { Modal } from './ui/Modal';
 import { CoverArt } from './ui/CoverArt';
 import { PreviewToggle } from './PreviewControls';
+import { SpotifyEmbed } from './SpotifyEmbed';
 
 const HEADING_ID = 'detail-modal-heading';
 
-/** iTunes preview clips are always 30 seconds. */
+/** Spotify preview clips are about 30 seconds. */
 const PREVIEW_SECONDS = 30;
 
 interface Props {
@@ -50,8 +51,9 @@ export function DetailModal({ message, onClose }: Props) {
   const trackKey = message?.trackId ?? '';
   const track = trackState.key === trackKey ? trackState.track : null;
 
-  // `preview_url` is NOT NULL, so playback needs no request. The lookup is
-  // still made, but only to recover the Apple Music link, which is not stored.
+  // The lookup recovers the canonical Spotify link, which is not stored on the
+  // message. Playback itself falls back to the embed when `preview_url` is
+  // null, which is most of the catalogue.
   useEffect(() => {
     if (!open) stop();
   }, [open, stop]);
@@ -154,7 +156,7 @@ export function DetailModal({ message, onClose }: Props) {
           <p className="font-handwriting text-2xl leading-snug text-ink">{message.message}</p>
 
           <div className="space-y-2">
-            <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-3">
+            <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper-alt p-3">
               <CoverArt src={message.coverUrl} alt="" className="h-16 w-16" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-serif text-base text-ink">{message.trackName}</p>
@@ -168,7 +170,7 @@ export function DetailModal({ message, onClose }: Props) {
                   href={track.externalUrl}
                   target="_blank"
                   rel="noreferrer"
-                  aria-label="Open in Apple Music"
+                  aria-label="Open in Spotify"
                   className="shrink-0 rounded-full p-2 text-ink-soft transition-colors hover:text-accent"
                 >
                   <ArrowSquareOut size={17} weight="light" />
@@ -187,7 +189,11 @@ export function DetailModal({ message, onClose }: Props) {
             </a>
           </div>
 
-          {previewUrl ? <PreviewBar id={message.trackId} /> : null}
+          {previewUrl ? (
+            <PreviewBar id={message.trackId} />
+          ) : (
+            <SpotifyEmbed trackId={message.trackId} />
+          )}
 
           {message.zodiac || message.mood ? (
             <div className="flex flex-wrap items-center gap-2">
