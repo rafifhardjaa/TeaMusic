@@ -3,57 +3,51 @@
 @import 'tailwindcss';
 
 /*
- * Warm Crimson and Velvet Night palette.
+ * Warm Alabaster and Frosted Glass palette.
  *
- * The palette is a fixed brand direction, not a system preference: the product
- * is a late-night, anonymous note, so the room stays dark and the crimson is
- * the only voice that speaks. Tokens are named for their role, so every view
- * inherits the theme without a per-component palette.
+ * Light is the brand direction now: a late-night note read in daylight, so
+ * the room is warm white and the crimson stays the one deliberate accent.
+ * Tokens are named for their role; card surfaces are translucent white so
+ * the ambient aura behind them reads through the frost.
  *
- *   paper     #181214  Deep Crimson Obsidian
- *   workspace #1E1619  the right-hand studio pane, separated from the left
- *   surface   #261C20  Velvet Plum card / input / modal bg
- *   border    #3E2C33  crisp burgundy rule
- *   text      #FAF3EF  warm ivory primary
- *   muted     #9A868D  subtle metadata / placeholder
- *   accent    #B2223C  primary crimson accent
- *   crimson   #B2223C  selected pills / primary CTA fill
- *   crimson_h #C82B48  accent hover
- *   ink-soft  #C7B6BC  form labels
- *   ink-faint #9A868D  subtle hints
- *   inactive  #2E2226  secondary pills / chips
- *   inactive_border #453239
- *   inactive_t #D6C5CA  inactive pill text
+ *   paper     #F7F5F2  warm alabaster page
+ *   workspace #FBF8F5  preview-stage tint under its glass layer
+ *   surface   white at 70%  frosted card, input, modal, dropdown
+ *   border    #E6DFDB  warm hairline
+ *   text      #1C191A  espresso charcoal
+ *   soft      #574F52  labels and subtitles
+ *   faint     #7D7377  mono metadata
+ *   accent    #9E1B32  crimson, clears AA as text on alabaster
  *
- * Saturated crimson at 5.4:1 contrast on ivory; hover at 4.5:1; inactive at
- * 3.5:1 is acceptable for secondary UI.
+ * The export card is the one surface that stays dark: StoryCard pins its
+ * own literal values so the downloaded image never follows this theme.
  */
 @theme {
-  --color-ink: #faf3ef;
-  --color-ink-soft: #c7b6bc;
-  --color-ink-faint: #9a868d;
-  --color-line: #3e2c33;
-  /* Inputs, unselected pills, modals, dropdowns sit at the surface level. */
-  --color-field: #261c20;
-  --color-accent: #b2223c;
-  --color-accent-ink: #fff9f6;
-  --color-paper: #181214;
-  --color-workspace: #1e1619;
-  --color-paper-alt: #261c20;
-  --color-crimson: #b2223c;
-  --color-crimson-hover: #c82b48;
-  --color-inactive-pill: #2e2226;
-  --color-inactive-pill-border: #453239;
-  --color-inactive-pill-text: #d6c5ca;
+  --color-ink: #1c191a;
+  --color-ink-soft: #574f52;
+  --color-ink-faint: #7d7377;
+  --color-line: #e6dfdb;
+  /* Inputs and unselected pills are frosted white, one step above the page. */
+  --color-field: rgb(255 255 255 / 0.75);
+  --color-accent: #9e1b32;
+  --color-accent-ink: #ffffff;
+  --color-paper: #f7f5f2;
+  --color-workspace: #fbf8f5;
+  --color-paper-alt: rgb(255 255 255 / 0.7);
+  --color-crimson: #9e1b32;
+  --color-crimson-hover: #b5203b;
+  --color-inactive-pill: rgb(255 255 255 / 0.6);
+  --color-inactive-pill-border: #e4ddd9;
+  --color-inactive-pill-text: #4a4245;
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
   --font-handwriting: 'Caveat', ui-serif, cursive;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Elevation is black-based on a dark room; a coloured shadow would glow. */
-  --shadow-soft: 0 8px 30px rgb(0 0 0 / 0.45);
-  --shadow-lift: 0 12px 40px rgb(0 0 0 / 0.55);
+  /* Elevation on alabaster is soft and warm, never a floating drop shadow. */
+  --shadow-soft: 0 8px 30px rgb(28 25 26 / 0.06);
+  --shadow-lift: 0 12px 40px rgb(28 25 26 / 0.1);
 }
 
 /*
@@ -118,7 +112,7 @@
 
   ::selection {
     background-color: var(--color-crimson);
-    color: var(--color-ink);
+    color: #ffffff;
   }
 
   :focus-visible {
@@ -126,14 +120,17 @@
     outline-offset: 2px;
   }
 
-  /* A velvet field with a crimson focus ring. */
+  /* A frosted field that firms up to white on focus. */
   .field {
     width: 100%;
     border: 1px solid var(--color-line);
     background-color: var(--color-field);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.02);
     color: var(--color-ink);
     transition:
       border-color 0.2s ease,
+      background-color 0.2s ease,
       box-shadow 0.2s ease;
   }
 
@@ -143,8 +140,9 @@
 
   .field:focus {
     outline: none;
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 4px rgb(178 34 60 / 0.25);
+    border-color: var(--color-crimson);
+    background-color: #ffffff;
+    box-shadow: 0 0 0 4px rgb(158 27 50 / 0.15);
   }
 
   /* Horizontal scrollers used by the zodiac rail. */

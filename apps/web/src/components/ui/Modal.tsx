@@ -48,7 +48,7 @@ export function Modal({ open, onClose, labelledBy, children }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className="relative max-h-[92vh] w-full max-w-lg rounded-t-2xl border border-line bg-paper-alt sm:rounded-2xl"
+        className="relative max-h-[92vh] w-full max-w-lg rounded-t-2xl border border-white/90 bg-white/75 shadow-[0_20px_50px_rgba(28,25,26,0.08)] backdrop-blur-2xl sm:rounded-2xl"
       >
         <button
           type="button"

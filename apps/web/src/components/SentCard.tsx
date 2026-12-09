@@ -63,9 +63,9 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
   }
 
   return (
-    <div className="rounded-[1.5rem] border border-line bg-paper-alt p-6 shadow-soft sm:p-8">
+    <div className="rounded-[1.5rem] border border-white/80 bg-white/65 p-6 shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl sm:p-8">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-crimson text-ink">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-crimson text-white">
           <Check size={18} weight="bold" />
         </span>
         <div>
@@ -74,7 +74,7 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-4 rounded-2xl border border-line bg-paper/60 p-4">
+      <div className="mt-6 flex items-center gap-4 rounded-2xl border border-line bg-white/60 backdrop-blur-md p-4">
         <CoverArt src={message.coverUrl} alt="" className="h-16 w-16 shrink-0" />
         <div className="min-w-0 flex-1">
           <MetaLabel>A song for {message.recipient}</MetaLabel>
@@ -84,13 +84,13 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
       </div>
 
       {/* Share link row — the artefact the whole product hands out. */}
-      <div className="mt-5 flex items-center gap-2 rounded-xl border border-line bg-paper/60 p-2 pl-4">
+      <div className="mt-5 flex items-center gap-2 rounded-xl border border-line bg-white/60 backdrop-blur-md p-2 pl-4">
         <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink-soft">{shareUrl}</span>
         <button
           type="button"
           onClick={() => void copyLink()}
           className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-            copied ? 'bg-crimson text-[#FFF9F6]' : 'border border-[#453239] bg-[#2E2226] text-[#D6C5CA] hover:border-[#633C49]'
+            copied ? 'bg-crimson text-white' : 'border border-[#E4DDD9] bg-white/75 text-[#1C191A] backdrop-blur-md hover:border-[#9E1B32]/40 hover:bg-white'
           }`}
           aria-label="Copy share link"
         >

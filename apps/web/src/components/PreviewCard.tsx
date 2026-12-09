@@ -123,7 +123,7 @@ export function PreviewCard() {
         Your story card preview
       </p>
 
-      <div className="mx-auto flex w-full max-w-[430px] flex-col items-center rounded-2xl border border-line bg-paper-alt px-8 py-9 text-center shadow-2xl">
+      <div className="mx-auto flex w-full max-w-[430px] flex-col items-center rounded-3xl border border-white/90 bg-white/70 px-8 py-9 text-center shadow-[0_20px_50px_rgba(28,25,26,0.08)] backdrop-blur-2xl">
         {/*
           The only moving part of the card: a full-bleed picture disc that
           turns continuously, so the spinning sheen reads like a real record
@@ -131,17 +131,17 @@ export function PreviewCard() {
         */}
         <div
           aria-hidden
-          className="relative h-44 w-44 shrink-0 overflow-hidden rounded-full border-2 border-[#4A353D] shadow-[0_12px_35px_rgba(0,0,0,0.45)] motion-safe:animate-[spin_12s_linear_infinite] sm:h-48 sm:w-48"
+          className="relative h-44 w-44 shrink-0 overflow-hidden rounded-full border-4 border-white/90 shadow-[0_14px_32px_rgba(28,25,26,0.16)] motion-safe:animate-[spin_12s_linear_infinite] sm:h-48 sm:w-48"
         >
           {track?.coverUrl ? (
             <img src={track.coverUrl} alt="" className="h-full w-full rounded-full object-cover" />
           ) : (
-            <div className="h-full w-full bg-[radial-gradient(circle_at_center,#4A1C28_0%,#261C20_70%,#181214_100%)]" />
+            <div className="h-full w-full bg-[radial-gradient(circle_at_center,#F2DCE0_0%,#E8E1DD_65%,#D6CECA_100%)]" />
           )}
-          <div className="absolute inset-0 rounded-full bg-[repeating-radial-gradient(circle_at_center,transparent_0px,transparent_5px,rgba(0,0,0,0.18)_6px,transparent_7px)]" />
-          <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0%,rgba(255,255,255,0.18)_20%,transparent_45%,rgba(255,255,255,0.14)_70%,transparent_100%)]" />
-          <div className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/25 backdrop-blur-[1px]">
-            <div className="h-5 w-5 rounded-full border-2 border-[#4A353D] bg-[#181214] shadow-inner" />
+          <div className="absolute inset-0 rounded-full bg-[repeating-radial-gradient(circle_at_center,transparent_0px,transparent_5px,rgba(28,25,26,0.12)_6px,transparent_7px)]" />
+          <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0%,rgba(255,255,255,0.35)_20%,transparent_45%,rgba(255,255,255,0.25)_70%,transparent_100%)]" />
+          <div className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-white/25 backdrop-blur-[1px]">
+            <div className="h-5 w-5 rounded-full border-2 border-[#D8D0CC] bg-[#F7F5F2] shadow-inner" />
           </div>
         </div>
 
@@ -152,9 +152,9 @@ export function PreviewCard() {
         <p className="mt-3 font-handwriting text-2xl leading-snug text-ink sm:text-[26px]">
           {message.trim() ? (
             <>
-              <span className="mr-1 font-serif text-[#D94B64]">“</span>
+              <span className="mr-1 font-serif text-[#9E1B32]">“</span>
               {message.trim()}
-              <span className="ml-1 font-serif text-[#D94B64]">”</span>
+              <span className="ml-1 font-serif text-[#9E1B32]">”</span>
             </>
           ) : (
             'Write a message to see it here...'
@@ -162,7 +162,7 @@ export function PreviewCard() {
         </p>
       </div>
 
-      <div className="mx-auto mt-3 w-full max-w-[430px] rounded-2xl border border-line bg-paper-alt p-3 shadow-lg">
+      <div className="mx-auto mt-3 w-full max-w-[430px] rounded-2xl border border-white/90 bg-white/70 p-3 shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl">
         <div className="flex items-center justify-between gap-2 px-1 pb-2.5">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {zodiac ? <Tag>{ZODIAC_META[zodiac].label}</Tag> : null}
@@ -182,8 +182,8 @@ export function PreviewCard() {
         {track ? (
           <SpotifyEmbed trackId={track.id} height={80} />
         ) : (
-          <div className="flex items-center gap-3 rounded-xl border border-line/60 bg-field/50 p-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-field">
+          <div className="flex items-center gap-3 rounded-xl border border-[#E4DDD9] bg-white/60 p-3 backdrop-blur-md">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/75">
               <MagicWand size={16} weight="light" className="text-ink-soft" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
@@ -203,7 +203,7 @@ export function PreviewCard() {
           type="button"
           onClick={() => void handleDownload()}
           disabled={exporting}
-          className="flex items-center gap-2 rounded-xl border border-line bg-paper-alt px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-[#633C49] disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xl border border-[#E4DDD9] bg-white/75 px-4 py-2 text-xs font-medium text-[#1C191A] shadow-sm backdrop-blur-md transition-colors hover:border-[#9E1B32]/40 hover:bg-white disabled:opacity-50"
         >
           <DownloadSimple size={15} weight="light" />
           Download story card
@@ -212,7 +212,7 @@ export function PreviewCard() {
           type="button"
           onClick={() => void handleShare()}
           disabled={exporting}
-          className="flex items-center gap-2 rounded-xl border border-line bg-paper-alt px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-[#633C49] disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xl border border-[#E4DDD9] bg-white/75 px-4 py-2 text-xs font-medium text-[#1C191A] shadow-sm backdrop-blur-md transition-colors hover:border-[#9E1B32]/40 hover:bg-white disabled:opacity-50"
         >
           <ShareNetwork size={15} weight="light" />
           Share
@@ -220,7 +220,7 @@ export function PreviewCard() {
       </div>
 
       {candidates.length > 0 ? (
-        <div className="mx-auto mt-4 w-full max-w-[430px] overflow-hidden rounded-xl border border-line bg-paper-alt">
+        <div className="mx-auto mt-4 w-full max-w-[430px] overflow-hidden rounded-xl border border-white/80 bg-white/75 shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl">
           <ul className="hide-scrollbar max-h-52 divide-y divide-line overflow-y-auto">
             {candidates.map((candidate) => (
               <TrackRow
@@ -244,7 +244,7 @@ export function PreviewCard() {
 
 function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-md border border-[#453239] bg-[#2E2226] px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#D6C5CA] uppercase">
+    <span className="rounded-md border border-[#E4DDD9] bg-white/60 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#4A4245] uppercase backdrop-blur-md">
       {children}
     </span>
   );

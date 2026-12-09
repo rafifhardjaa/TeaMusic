@@ -55,7 +55,7 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
   return (
     <div
       ref={ref}
-      className="pointer-events-none fixed -left-[20000px] top-0 flex h-[1920px] w-[1080px] flex-col items-center overflow-hidden bg-paper pt-28 pb-32 select-none"
+      className="pointer-events-none fixed -left-[20000px] top-0 flex h-[1920px] w-[1080px] flex-col items-center overflow-hidden bg-[#181214] pt-28 pb-32 select-none"
       style={{ width: 1080, height: 1920, color: palette.ink }}
     >
       {/* Dynamic aura glow, tinted by the cover art's dominant colour. */}
@@ -85,7 +85,7 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
         <div className="flex gap-4">
           {zodiac ? (
             <span
-              className="rounded-full border border-white/15 bg-white/5 px-6 py-2 font-mono tracking-widest text-ink/70 uppercase"
+              className="rounded-full border border-white/15 bg-white/5 px-6 py-2 font-mono tracking-widest text-[#F6EFEA]/70 uppercase"
               style={{ fontSize: 24 }}
             >
               {zodiac}
@@ -93,7 +93,7 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
           ) : null}
           {mood ? (
             <span
-              className="rounded-full border border-white/15 bg-white/5 px-6 py-2 font-mono tracking-widest text-ink/70 uppercase"
+              className="rounded-full border border-white/15 bg-white/5 px-6 py-2 font-mono tracking-widest text-[#F6EFEA]/70 uppercase"
               style={{ fontSize: 24 }}
             >
               {mood}
@@ -115,11 +115,11 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
         </h2>
 
         <p className="font-handwriting w-[90%] text-center leading-tight" style={{ fontSize: 80 }}>
-          <span className="mr-2 font-serif text-accent" style={{ fontSize: 90 }}>
+          <span className="mr-2 font-serif text-[#E4556E]" style={{ fontSize: 90 }}>
             “
           </span>
           {snippet(message.message)}
-          <span className="ml-2 font-serif text-accent" style={{ fontSize: 90 }}>
+          <span className="ml-2 font-serif text-[#E4556E]" style={{ fontSize: 90 }}>
             ”
           </span>
         </p>
@@ -146,9 +146,9 @@ export const StoryCard = forwardRef<HTMLDivElement, Props>(function StoryCard(
         </div>
         <div
           aria-hidden
-          className="mr-6 flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-crimson shadow-[0_0_40px_rgba(158,27,50,0.55)]"
+          className="mr-6 flex h-20 w-20 shrink-0 items-center justify-center rounded-full bg-[#9E1B32] shadow-[0_0_40px_rgba(158,27,50,0.55)]"
         >
-          <div className="ml-2 h-0 w-0 border-t-[12px] border-t-transparent border-l-[20px] border-l-ink border-b-[12px] border-b-transparent" />
+          <div className="ml-2 h-0 w-0 border-t-[12px] border-t-transparent border-l-[20px] border-l-[#F6EFEA] border-b-[12px] border-b-transparent" />
         </div>
       </div>
 

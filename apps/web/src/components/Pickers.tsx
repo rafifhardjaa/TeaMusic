@@ -12,8 +12,8 @@ function pop(node: HTMLElement) {
 function pillClass(active: boolean) {
   return `min-h-11 shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 ${
     active
-      ? 'border-crimson bg-crimson text-[#FFF9F6] shadow-[0_10px_28px_rgba(178,34,60,0.32)]'
-      : 'border-[#453239] bg-[#2E2226] text-[#D6C5CA] hover:border-[#633C49] hover:text-[#FAF3EF]'
+      ? 'border-crimson bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)]'
+      : 'border-[#E4DDD9] bg-white/60 text-[#4A4245] backdrop-blur-md hover:border-[#C9BFC3] hover:bg-white'
   }`;
 }
 

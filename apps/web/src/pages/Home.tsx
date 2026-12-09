@@ -118,7 +118,7 @@ export function Home() {
             <button
               type="button"
               onClick={close}
-              className="shrink-0 rounded-full border border-line px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-[#633C49]"
+              className="shrink-0 rounded-full border border-line px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-[#9E1B32]/40"
             >
               Dismiss
             </button>
@@ -142,7 +142,7 @@ export function Home() {
       <div className="flex flex-col lg:flex-row">
         <section
           ref={formRef}
-          className="scroll-mt-24 border-b border-line px-6 py-10 lg:w-[44%] lg:shrink-0 lg:border-r lg:border-b-0 lg:px-10 lg:py-12 xl:w-[42%]"
+          className="scroll-mt-24 border-b border-line px-6 py-10 lg:w-[44%] lg:shrink-0 lg:border-b-0 lg:px-10 lg:py-12 xl:w-[42%]"
         >
           <h1 className="mb-7 font-serif text-3xl font-medium tracking-tight text-ink sm:text-[34px]">
             Spill the tea. Send a track.
@@ -161,7 +161,7 @@ export function Home() {
           </div>
         </section>
 
-        <aside className="flex min-w-0 flex-1 flex-col bg-workspace">
+        <aside className="flex min-w-0 flex-1 flex-col border-[#E6DFDB]/80 bg-white/35 backdrop-blur-sm lg:border-l">
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-8 lg:px-10 lg:py-12">
             <PreviewCard />
           </div>

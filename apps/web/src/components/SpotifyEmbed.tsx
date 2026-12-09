@@ -18,7 +18,7 @@ export function SpotifyEmbed({ trackId, height = 152, className = '' }: Props) {
   return (
     <iframe
       title="Spotify player"
-      src={`https://open.spotify.com/embed/track/${trackId}?utm_source=generator&theme=0`}
+      src={`https://open.spotify.com/embed/track/${trackId}?utm_source=generator&theme=1`}
       width="100%"
       height={height}
       className={`block w-full rounded-xl ${className}`}

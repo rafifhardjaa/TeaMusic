@@ -65,11 +65,11 @@ export function LatestWhispers({ onOpen }: Props) {
         <div className="group/marquee relative overflow-hidden">
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-linear-to-r from-workspace to-transparent"
+            className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-linear-to-r from-[#F7F5F2] to-transparent"
           />
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-linear-to-l from-workspace to-transparent"
+            className="pointer-events-none absolute inset-y-0 right-0 z-10 w-12 bg-linear-to-l from-[#F7F5F2] to-transparent"
           />
 
           <div
@@ -129,7 +129,7 @@ function WhisperCard({
       type="button"
       tabIndex={duplicate ? -1 : 0}
       onClick={() => onOpen(message)}
-      className="flex min-h-[148px] w-[250px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-line bg-paper-alt p-3.5 text-left transition-colors hover:border-[#633C49]"
+      className="flex min-h-[148px] w-[250px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-white/90 bg-white/70 p-3.5 text-left shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-lg transition-colors hover:border-[#9E1B32]/50"
     >
       <span className="block truncate font-mono text-[10px] tracking-wider text-ink-soft uppercase">
         To: {message.recipient}
