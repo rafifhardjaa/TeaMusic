@@ -11,7 +11,6 @@
  * the ambient aura behind them reads through the frost.
  *
  *   paper     #F7F5F2  warm alabaster page
- *   workspace #FBF8F5  preview-stage tint under its glass layer
  *   surface   white at 70%  frosted card, input, modal, dropdown
  *   border    #E6DFDB  warm hairline
  *   text      #1C191A  espresso charcoal
@@ -30,15 +29,10 @@
   /* Inputs and unselected pills are frosted white, one step above the page. */
   --color-field: rgb(255 255 255 / 0.75);
   --color-accent: #9e1b32;
-  --color-accent-ink: #ffffff;
   --color-paper: #f7f5f2;
-  --color-workspace: #fbf8f5;
   --color-paper-alt: rgb(255 255 255 / 0.7);
   --color-crimson: #9e1b32;
   --color-crimson-hover: #b5203b;
-  --color-inactive-pill: rgb(255 255 255 / 0.6);
-  --color-inactive-pill-border: #e4ddd9;
-  --color-inactive-pill-text: #4a4245;
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: 'Playfair Display', ui-serif, Georgia, serif;

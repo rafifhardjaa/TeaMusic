@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Pause, Play } from '@phosphor-icons/react';
 import { useMessagesStore } from '../store/messages';
@@ -27,8 +27,11 @@ export function LatestWhispers({ onOpen }: Props) {
   const [paused, setPaused] = useState(false);
 
   // Cycling rather than slicing means a short feed still fills the row.
-  const row =
-    items.length > 0 ? Array.from({ length: PER_ROW }, (_, i) => items[i % items.length]) : [];
+  const row = useMemo(
+    () =>
+      items.length > 0 ? Array.from({ length: PER_ROW }, (_, i) => items[i % items.length]) : [],
+    [items],
+  );
 
   return (
     <section className="relative border-t border-line px-6 py-5">
@@ -73,7 +76,7 @@ export function LatestWhispers({ onOpen }: Props) {
           />
 
           <div
-            className="flex w-max group-hover/marquee:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-safe:animate-[whisper-marquee_75s_linear_infinite]"
+            className="flex w-max group-hover/marquee:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-safe:animate-[whisper-marquee_56s_linear_infinite]"
             style={paused ? { animationPlayState: 'paused' } : undefined}
           >
             <CardList items={row} onOpen={onOpen} />
@@ -95,7 +98,8 @@ export function LatestWhispers({ onOpen }: Props) {
   );
 }
 
-function CardList({
+/** Memoised: pausing the strip re-renders the row, not its twelve cards. */
+const CardList = memo(function CardList({
   items,
   onOpen,
   duplicate = false,
@@ -113,9 +117,9 @@ function CardList({
       ))}
     </ul>
   );
-}
+});
 
-function WhisperCard({
+const WhisperCard = memo(function WhisperCard({
   message,
   onOpen,
   duplicate = false,
@@ -148,7 +152,7 @@ function WhisperCard({
       </span>
     </button>
   );
-}
+});
 
 /** Static on purpose: a shimmer would compete with the preview above it. */
 function RowSkeleton() {

@@ -1,13 +1,10 @@
 import { useLayoutEffect, useRef } from 'react';
 import gsap from 'gsap';
-import { ScrollTrigger } from 'gsap/ScrollTrigger';
-
-gsap.registerPlugin(ScrollTrigger);
 
 /**
- * Runs a GSAP context scoped to a ref so every tween and ScrollTrigger created
- * inside is reverted on unmount. This is the only sanctioned animation entry
- * point; RULES.md requires GSAP exclusively.
+ * Runs a GSAP context scoped to a ref so every tween created inside is
+ * reverted on unmount. This is the only sanctioned animation entry point;
+ * RULES.md requires GSAP exclusively.
  */
 export function useGsap<T extends HTMLElement>(
   setup: (context: { root: T; gsap: typeof gsap }) => void,
@@ -33,4 +30,4 @@ export function useGsap<T extends HTMLElement>(
   return scope;
 }
 
-export { gsap, ScrollTrigger };
+export { gsap };

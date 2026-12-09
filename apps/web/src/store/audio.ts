@@ -3,7 +3,7 @@ import { create } from 'zustand';
 /**
  * The composer preview and the detail modal both surface audio. Without a
  * single owner two clips can play over each other, so playback state lives
- * here and the element itself is shared with any progress UI.
+ * here over one detached element.
  */
 interface AudioState {
   activeId: string | null;
@@ -16,15 +16,6 @@ interface AudioState {
 }
 
 let current: HTMLAudioElement | null = null;
-
-/**
- * The live element, for progress readouts. The store owns one detached
- * element rather than one per component, so this is the only way to observe
- * its time.
- */
-export function getAudioElement(): HTMLAudioElement | null {
-  return current;
-}
 
 function teardown() {
   if (current) {

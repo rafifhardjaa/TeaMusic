@@ -25,13 +25,6 @@ export function timeAgo(iso: string): string {
   return rtf.format(Math.round(seconds / 31557600), 'year');
 }
 
-export function formatDuration(ms: number): string {
-  const totalSeconds = Math.round(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, '0')}`;
-}
-
 /**
  * The note reads as an excerpt rather than a full sentence, so an unterminated
  * one gets an ellipsis. U+2026 rather than three periods: one character, and it

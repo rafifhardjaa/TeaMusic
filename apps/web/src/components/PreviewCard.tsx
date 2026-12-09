@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { memo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { DownloadSimple, MagicWand, ShareNetwork } from '@phosphor-icons/react';
 import { searchTracks } from '../lib/api';
@@ -129,21 +129,7 @@ export function PreviewCard() {
           turns continuously, so the spinning sheen reads like a real record
           catching light. Motion-safe only: reduced motion parks it.
         */}
-        <div
-          aria-hidden
-          className="relative h-44 w-44 shrink-0 overflow-hidden rounded-full border-4 border-white/90 shadow-[0_14px_32px_rgba(28,25,26,0.16)] motion-safe:animate-[spin_12s_linear_infinite] sm:h-48 sm:w-48"
-        >
-          {track?.coverUrl ? (
-            <img src={track.coverUrl} alt="" className="h-full w-full rounded-full object-cover" />
-          ) : (
-            <div className="h-full w-full bg-[radial-gradient(circle_at_center,#F2DCE0_0%,#E8E1DD_65%,#D6CECA_100%)]" />
-          )}
-          <div className="absolute inset-0 rounded-full bg-[repeating-radial-gradient(circle_at_center,transparent_0px,transparent_5px,rgba(28,25,26,0.12)_6px,transparent_7px)]" />
-          <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0%,rgba(255,255,255,0.35)_20%,transparent_45%,rgba(255,255,255,0.25)_70%,transparent_100%)]" />
-          <div className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-white/25 backdrop-blur-[1px]">
-            <div className="h-5 w-5 rounded-full border-2 border-[#D8D0CC] bg-[#F7F5F2] shadow-inner" />
-          </div>
-        </div>
+        <VinylDisc coverUrl={track?.coverUrl ?? null} />
 
         <p className="mt-7 font-mono text-[10px] tracking-[0.18em] text-ink-soft uppercase">
           To: <span className="text-ink">{recipient.trim() || 'Someone'}</span>
@@ -249,6 +235,30 @@ export function PreviewCard() {
     </div>
   );
 }
+
+/**
+ * Split out and memoised so typing in the composer re-renders the preview text
+ * without re-running this static disc tree; it only depends on the cover.
+ */
+const VinylDisc = memo(function VinylDisc({ coverUrl }: { coverUrl: string | null }) {
+  return (
+    <div
+      aria-hidden
+      className="relative h-44 w-44 shrink-0 overflow-hidden rounded-full border-4 border-white/90 shadow-[0_14px_32px_rgba(28,25,26,0.16)] motion-safe:animate-[spin_12s_linear_infinite] sm:h-48 sm:w-48"
+    >
+      {coverUrl ? (
+        <img src={coverUrl} alt="" className="h-full w-full rounded-full object-cover" />
+      ) : (
+        <div className="h-full w-full bg-[radial-gradient(circle_at_center,#F2DCE0_0%,#E8E1DD_65%,#D6CECA_100%)]" />
+      )}
+      <div className="absolute inset-0 rounded-full bg-[repeating-radial-gradient(circle_at_center,transparent_0px,transparent_5px,rgba(28,25,26,0.12)_6px,transparent_7px)]" />
+      <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0%,rgba(255,255,255,0.35)_20%,transparent_45%,rgba(255,255,255,0.25)_70%,transparent_100%)]" />
+      <div className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-white/25 backdrop-blur-[1px]">
+        <div className="h-5 w-5 rounded-full border-2 border-[#D8D0CC] bg-[#F7F5F2] shadow-inner" />
+      </div>
+    </div>
+  );
+});
 
 function Tag({ children }: { children: ReactNode }) {
   return (
