@@ -6,7 +6,7 @@ import {
   searchMessagesByRecipient,
 } from './supabase';
 import type { NewMessage } from './supabase';
-import { getTrack } from './api';
+import { searchTracks } from './api';
 import type { Message, Mood, ZodiacSign } from './types';
 
 export type { NewMessage };
@@ -22,13 +22,12 @@ interface SeedSpec {
   id: string;
   recipient: string;
   message: string;
-  trackId: string;
   trackName: string;
   artistName: string;
   /**
    * Last-known artwork, used only when the API cannot be reached. Display
    * loads cover art straight from the CDN, so the feed still renders with the
-   * API down. Apple can rotate these paths; the live lookup replaces them
+   * API down. Providers can rotate these paths; the live lookup replaces them
    * whenever the API is available.
    */
   fallbackCover: string;
@@ -38,16 +37,15 @@ interface SeedSpec {
 }
 
 /**
- * Real iTunes ids, so local mode resolves previews and artwork exactly as live
- * data would. Invented ids would 404 on lookup and hide bugs that only surface
- * against the real provider.
+ * Resolved by name and artist instead of a hardcoded id: Spotify ids are opaque
+ * and a wrong one 404s silently, while a search either finds the track or
+ * leaves the seed on its stored artwork.
  */
 const SEED_SPECS: SeedSpec[] = [
   {
     id: 'seed-1',
     recipient: 'Nadia',
     message: 'You said you would call. I stopped waiting, but I kept the song.',
-    trackId: '1436646794',
     trackName: 'Motion Sickness',
     artistName: 'Phoebe Bridgers',
     fallbackCover:
@@ -60,7 +58,6 @@ const SEED_SPECS: SeedSpec[] = [
     id: 'seed-2',
     recipient: 'Bagas',
     message: 'Congrats on the new job. This one is loud enough to celebrate properly.',
-    trackId: '1499378607',
     trackName: 'Blinding Lights',
     artistName: 'The Weeknd',
     fallbackCover:
@@ -73,7 +70,6 @@ const SEED_SPECS: SeedSpec[] = [
     id: 'seed-3',
     recipient: 'Rin',
     message: 'Three years. Same coffee order. Different person reading this.',
-    trackId: '509665325',
     trackName: 'Myth',
     artistName: 'Beach House',
     fallbackCover:
@@ -86,20 +82,18 @@ const SEED_SPECS: SeedSpec[] = [
 
 /**
  * Seeds carry artwork and a preview clip from the provider rather than
- * hardcoded URLs, which would rot when Apple reshuffles its CDN paths.
+ * hardcoded URLs, which would rot when Spotify reshuffles its CDN paths.
  *
- * A spec that cannot be resolved is dropped rather than written with blank
- * fields. `cover_url` and `preview_url` are both NOT NULL with a minimum
- * length in the schema, so a half-built row would be rejected by the very
- * constraints the app relies on. If the API is unreachable, local mode starts
- * empty instead of persisting something the live database would refuse.
+ * `preview_url` is nullable now, so a seed without a clip still renders: the
+ * detail modal offers the Spotify embed instead. When the API is unreachable,
+ * local mode keeps the spec's hand-written cover rather than shipping nothing.
  */
 async function buildSeed(spec: SeedSpec): Promise<Message> {
   const base: Message = {
     id: spec.id,
     recipient: spec.recipient,
     message: spec.message,
-    trackId: spec.trackId,
+    trackId: '',
     trackName: spec.trackName,
     artistName: spec.artistName,
     coverUrl: spec.fallbackCover,
@@ -110,7 +104,10 @@ async function buildSeed(spec: SeedSpec): Promise<Message> {
   };
 
   try {
-    const track = await getTrack(spec.trackId);
+    const results = await searchTracks(`${spec.artistName} ${spec.trackName}`, 5);
+    const track =
+      results.find((candidate) => candidate.name.toLowerCase() === spec.trackName.toLowerCase()) ??
+      results[0];
     if (!track?.coverUrl) return base;
     return {
       ...base,
@@ -190,7 +187,12 @@ export async function findMessages(recipient: string, signal?: AbortSignal): Pro
 export async function sendMessage(input: NewMessage): Promise<Message> {
   if (isSupabaseConfigured) return insertMessage(input);
 
-  const created: Message = { id: crypto.randomUUID(), ...input, createdAt: new Date().toISOString() };
+  const created: Message = {
+    id: crypto.randomUUID(),
+    ...input,
+    previewUrl: input.previewUrl ?? '',
+    createdAt: new Date().toISOString(),
+  };
   writeLocal([created, ...readLocal()]);
   return created;
 }

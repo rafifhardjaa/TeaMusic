@@ -26,7 +26,7 @@ function oppositeMood(mood: Mood | null): Mood | null {
  *
  * Messages store the fields the composer needs (id, name, artist, cover, clip)
  * but not the ones only the search response carries (album, genre, duration,
- * Apple Music link). Those are filled with blanks rather than refetched: the
+ * Spotify link). Those are filled with blanks rather than refetched: the
  * composer never reads them when sending, so a lookup here would cost a round
  * trip to populate values that are never sent.
  */

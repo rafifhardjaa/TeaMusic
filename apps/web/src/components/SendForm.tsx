@@ -52,18 +52,21 @@ export function SendForm({ onSent }: Props) {
 
     const found = validate();
     setErrors(found);
-    if (Object.keys(found).length > 0 || !draft.track?.previewUrl) return;
+    if (Object.keys(found).length > 0) return;
+
+    const track = draft.track;
+    if (!track) return;
 
     setSubmitting(true);
     try {
       const created = await send({
         recipient: draft.recipient.trim(),
         message: draft.message.trim(),
-        trackId: draft.track.id,
-        trackName: draft.track.name,
-        artistName: draft.track.artist,
-        coverUrl: draft.track.coverUrl,
-        previewUrl: draft.track.previewUrl ?? '',
+        trackId: track.id,
+        trackName: track.name,
+        artistName: track.artist,
+        coverUrl: track.coverUrl,
+        previewUrl: track.previewUrl,
         zodiac: draft.zodiac,
         mood: draft.mood,
       });

@@ -47,7 +47,7 @@ export interface Message {
   trackName: string;
   artistName: string;
   coverUrl: string;
-  /** 30 second clip. NOT NULL in the schema, so never absent on a stored row. */
+  /** 30 second clip when Spotify provides one; stored as '' when it does not. */
   previewUrl: string;
   zodiac: ZodiacSign | null;
   mood: Mood | null;
@@ -56,5 +56,5 @@ export interface Message {
 
 export interface ApiHealth {
   ok: boolean;
-  provider: 'itunes';
+  provider: 'spotify';
 }

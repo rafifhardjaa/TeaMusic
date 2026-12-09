@@ -1,18 +1,14 @@
 import assert from 'node:assert/strict';
-import { getHealth, getTrack } from '../src/lib/api';
+import { getHealth, getTrack, searchTracks } from '../src/lib/api';
 import type { Track } from '../src/lib/types';
 
 /**
- * Self-check for the getTrack cache.
+ * Self-check for the request layer and the getTrack cache.
  *
  * The cache has four branches where a mistake is silent: a wrongly cached null
  * reads as "no track" and kills preview playback, and a cached abort reads as
  * a permanently missing track after a single cancelled request. Both fail only
  * at runtime, in a browser, with no error — so they are pinned here instead.
- *
- * The mocked replies are the provider's own shape (`{ results: [...] }`),
- * because the browser now calls iTunes directly: api.ts maps each item to a
- * Track itself, and the mapping is exercised by every assertion below.
  *
  * Run: bun run check:api
  */
@@ -22,28 +18,28 @@ const TRACK: Track = {
   name: 'Motion Sickness',
   artist: 'Phoebe Bridgers',
   album: 'Stranger in the Alps',
-  genre: 'Alternative',
-  coverUrl: 'https://example.test/cover.jpg',
-  previewUrl: 'https://example.test/preview.m4a',
+  genre: '',
+  coverUrl: 'https://i.scdn.co/image/cover',
+  previewUrl: 'https://p.scdn.co/mp3-preview/clip',
   durationMs: 232_000,
-  externalUrl: 'https://music.apple.com/track/1',
+  externalUrl: 'https://open.spotify.com/track/1',
 };
 
-/** What iTunes actually returns; `upscaleArtwork` leaves a non-CDN url alone. */
-const ITEM = {
-  trackId: 1,
-  trackName: TRACK.name,
-  artistName: TRACK.artist,
-  collectionName: TRACK.album,
-  primaryGenreName: TRACK.genre,
-  artworkUrl100: TRACK.coverUrl,
-  previewUrl: TRACK.previewUrl,
-  trackTimeMillis: TRACK.durationMs,
-  trackViewUrl: TRACK.externalUrl,
+/** What apps/api returns for a Spotify track. */
+const DTO = {
+  track_id: TRACK.id,
+  track_name: TRACK.name,
+  artist_name: TRACK.artist,
+  album: TRACK.album,
+  genre: TRACK.genre,
+  cover_url: TRACK.coverUrl,
+  preview_url: TRACK.previewUrl,
+  duration_ms: TRACK.durationMs,
+  external_url: TRACK.externalUrl,
 };
 
 type Reply = { ok: boolean; status: number; body: unknown };
-let reply: Reply = { ok: true, status: 200, body: { resultCount: 1, results: [ITEM] } };
+let reply: Reply = { ok: true, status: 200, body: { track: DTO } };
 let calls: string[] = [];
 
 globalThis.fetch = (async (input: string) => {
@@ -65,52 +61,65 @@ globalThis.fetch = (async (input: string) => {
 assert.equal((await getTrack('1'))?.name, TRACK.name);
 assert.equal((await getTrack('1'))?.name, TRACK.name);
 assert.equal(calls.length, 1, 'second getTrack("1") should not hit the network');
+assert.match(calls[0] ?? '', /\/api\/tracks\/1$/);
 console.log('ok  hit is cached, no refetch');
 
-// 2. An id the provider does not know answers with an empty result set, which
-//    is cached as null and not retried — a missing track is as final as a hit.
+// 2. A track the API answers as null is cached as null and not retried.
 calls = [];
-reply = { ok: true, status: 200, body: { resultCount: 0, results: [] } };
+reply = { ok: true, status: 200, body: { track: null } };
 assert.equal(await getTrack('gone'), null);
 assert.equal(await getTrack('gone'), null);
-assert.equal(calls.length, 1, 'an empty lookup should be cached as null, not retried');
-console.log('ok  empty result set is cached as null, not retried');
+assert.equal(calls.length, 1, 'a null lookup should be cached, not retried');
+console.log('ok  null lookup is cached, not retried');
 
-// 3. A transport failure is NOT cached: the next call must try again. The
-//    failure itself is also retried once in place (1.2s backoff); if both
-//    attempts fail, a no-cors probe asks whether the host is reachable at
-//    all and picks the message — this mock throws for every call, so the
-//    probe reports the host as unreachable.
+// 3. A transport failure is NOT cached: the next call must try again.
 calls = [];
 reply = { ok: true, status: 0, body: null };
-await assert.rejects(() => getTrack('flaky'), /cannot reach itunes\.apple\.com/);
-assert.equal(calls.length, 3, 'two attempts plus one reachability probe');
-reply = { ok: true, status: 200, body: { resultCount: 1, results: [ITEM] } };
+await assert.rejects(() => getTrack('flaky'), /Cannot reach the API/);
+assert.equal(calls.length, 1);
+reply = { ok: true, status: 200, body: { track: DTO } };
 assert.equal((await getTrack('flaky'))?.name, TRACK.name, 'a failed lookup must not poison the cache');
-assert.equal(calls.length, 4);
-console.log('ok  transport failure retried once, probed, not cached, later call succeeds');
+assert.equal(calls.length, 2);
+console.log('ok  transport failure is not cached, later call succeeds');
 
-// 3b. A rate-limit refusal is NOT cached either —429 is about the moment, not
-//     about the track, and caching it would hide the track for the session.
-//     It gets the same single retry, and its own honest message: Apple's raw
-//     errorMessage ("rate limited") reads like the page is broken.
+// 3b. A rate-limit refusal is NOT cached either: it is about the moment, not
+//     the track, and caching it would hide the track for the session.
 calls = [];
-reply = { ok: false, status: 429, body: { errorMessage: 'rate limited' } };
-await assert.rejects(() => getTrack('throttled'), /rate-limiting this network/);
-assert.equal(calls.length, 2, 'a 429 should be retried once before it throws');
-reply = { ok: true, status: 200, body: { resultCount: 1, results: [ITEM] } };
+reply = { ok: false, status: 429, body: { error: 'Spotify is rate-limiting this app.' } };
+await assert.rejects(() => getTrack('throttled'), /rate-limiting/);
+reply = { ok: true, status: 200, body: { track: DTO } };
 assert.equal((await getTrack('throttled'))?.name, TRACK.name, 'a rate limit must not poison the cache');
-assert.equal(calls.length, 3);
-console.log('ok  rate-limit refusal retried once, not cached, later call succeeds');
+console.log('ok  rate-limit refusal is not cached, later call succeeds');
 
-// 4. A 2xx that is not JSON must not read as a healthy backend: a wrong
+// 4. Search maps the API shape and keeps tracks without a preview: Spotify
+//    leaves preview_url null for most of the catalog, and a message can be
+//    sent without a clip.
+calls = [];
+reply = {
+  ok: true,
+  status: 200,
+  body: {
+    tracks: [
+      DTO,
+      { ...DTO, track_id: '2', track_name: 'No Preview', preview_url: null },
+    ],
+  },
+};
+const found = await searchTracks('phoebe bridgers', 12);
+assert.equal(found.length, 2, 'tracks without a preview are still returned');
+assert.equal(found[0]?.name, TRACK.name);
+assert.equal(found[1]?.previewUrl, null, 'a missing preview maps to null');
+assert.match(calls[0] ?? '', /\/api\/tracks\/search\?/);
+console.log('ok  search maps the DTO and keeps preview-less tracks');
+
+// 5. A 2xx that is not JSON must not read as a healthy backend: a wrong
 //    API_BASE_URL hits the SPA rewrite, which answers with index.html.
 calls = [];
 reply = { ok: true, status: 200, body: undefined };
 await assert.rejects(() => getHealth(), /non-JSON/);
 console.log('ok  non-JSON 2xx is rejected, not a fake success');
 
-// 5. An abort propagates and is NOT cached as null.
+// 6. An abort propagates and is NOT cached as null.
 globalThis.fetch = (async () => {
   throw new DOMException('Aborted', 'AbortError');
 }) as typeof fetch;
@@ -121,7 +130,7 @@ await assert.rejects(
 calls = [];
 globalThis.fetch = (async (input: string) => {
   calls.push(input);
-  return { ok: true, status: 200, json: async () => ({ resultCount: 1, results: [ITEM] }) } as Response;
+  return { ok: true, status: 200, json: async () => ({ track: DTO }) } as Response;
 }) as typeof fetch;
 assert.equal((await getTrack('aborted'))?.name, TRACK.name, 'an abort must not be cached as a missing track');
 assert.equal(calls.length, 1);

@@ -14,14 +14,14 @@ create table if not exists public.messages (
   track_name  text not null,
   artist_name text not null,
   cover_url   text not null,
-  preview_url text not null,
+  preview_url text null,
   zodiac      text null,
   mood        text null,
   created_at  timestamp not null default now()
 );
 
-comment on column public.messages.track_id    is 'iTunes Track ID';
-comment on column public.messages.cover_url   is 'URL of the album art (from iTunes)';
+comment on column public.messages.track_id    is 'Spotify Track ID';
+comment on column public.messages.cover_url   is 'URL of the album art (from Spotify)';
 comment on column public.messages.preview_url is 'URL of the 30-second audio preview';
 
 -- Indexes (BOOK/DATABASE.md)
@@ -76,7 +76,7 @@ declare
     ['messages_body_length',       'check (char_length(message)    between 1 and 280)'],
     ['messages_track_name_length', 'check (char_length(track_name) between 1 and 200)'],
     ['messages_artist_name_length', 'check (char_length(artist_name) between 1 and 200)'],
-    ['messages_preview_url_length', 'check (char_length(preview_url) between 1 and 2048)'],
+    ['messages_preview_url_length', 'check (preview_url is null or char_length(preview_url) between 0 and 2048)'],
     ['messages_cover_url_length',   'check (char_length(cover_url)   between 1 and 2048)'],
     ['messages_zodiac_valid', 'check (zodiac is null or zodiac in (
       ''aries'',''taurus'',''gemini'',''cancer'',''leo'',''virgo'',
@@ -99,7 +99,16 @@ begin
   end loop;
 end $$;
 
--- 2. Row Level Security.
+-- 2. Spotify has no 30 second clip for most tracks, so preview_url is now
+--    optional. Fresh installs get this from CREATE TABLE above; this block
+--    relaxes a table created by an earlier version and keeps the file
+--    re-runnable.
+alter table public.messages alter column preview_url drop not null;
+alter table public.messages drop constraint if exists messages_preview_url_length;
+alter table public.messages add constraint messages_preview_url_length
+  check (preview_url is null or char_length(preview_url) between 0 and 2048);
+
+-- 3. Row Level Security.
 --
 -- Required, not optional. Supabase grants the `anon` role broad privileges on
 -- tables in `public`, so a table created without RLS is readable and writable

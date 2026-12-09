@@ -57,7 +57,7 @@ interface Row {
   track_name: string;
   artist_name: string;
   cover_url: string;
-  preview_url: string;
+  preview_url: string | null;
   zodiac: string | null;
   mood: string | null;
   created_at: string;
@@ -72,7 +72,7 @@ function toMessage(row: Row): Message {
     trackName: row.track_name,
     artistName: row.artist_name,
     coverUrl: row.cover_url,
-    previewUrl: row.preview_url,
+    previewUrl: row.preview_url ?? '',
     zodiac: (row.zodiac as ZodiacSign | null) ?? null,
     mood: (row.mood as Mood | null) ?? null,
     createdAt: row.created_at,
@@ -157,7 +157,7 @@ export interface NewMessage {
   trackName: string;
   artistName: string;
   coverUrl: string;
-  previewUrl: string;
+  previewUrl: string | null;
   zodiac: ZodiacSign | null;
   mood: Mood | null;
 }
