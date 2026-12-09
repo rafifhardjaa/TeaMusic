@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { MagnifyingGlass, SlidersHorizontal } from '@phosphor-icons/react';
+import { MagnifyingGlass, SlidersHorizontal, SpotifyLogo } from '@phosphor-icons/react';
 import { useGsap } from '../lib/gsap';
 import { useMessagesStore } from '../store/messages';
 import * as repo from '../lib/messages';
 import { MOODS, ZODIAC_SIGNS, type Message, type Mood, type ZodiacSign } from '../lib/types';
 import { MOOD_META, ZODIAC_META } from '../lib/constants';
 import { icon } from '../lib/icons';
-import { timeAgo } from '../lib/format';
 import { isAbortError, useLatestRequest } from '../lib/useLatestRequest';
 import { MetaLabel } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -279,28 +278,24 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
               <button
                 type="button"
                 onClick={() => onOpen(message)}
-                className="group flex h-full w-full min-w-0 flex-col rounded-2xl border border-line bg-paper-alt p-4 text-left transition-colors duration-200 hover:border-accent"
+                className="group flex h-full w-full min-w-0 flex-col justify-between gap-4 rounded-2xl border border-line bg-paper-alt p-5 text-left transition-colors duration-200 hover:border-crimson"
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  <CoverArt src={message.coverUrl} alt="" className="h-12 w-12 shrink-0" />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-ink group-hover:text-accent">
-                      {message.trackName}
-                    </p>
-                    <p className="truncate text-xs text-ink-soft">{message.artistName}</p>
-                  </div>
-                  <span className="max-w-28 shrink-0 truncate text-right font-mono text-[10px] text-ink-soft">
-                    {timeAgo(message.createdAt)}
-                  </span>
-                </div>
+                <span className="inline-flex w-fit items-center rounded-full border border-line bg-field px-3 py-1 font-mono text-[11px] text-ink-soft">
+                  To: {message.recipient}
+                </span>
 
-                <p className="mt-4 w-full font-handwriting text-lg leading-snug break-words text-ink">
+                <p className="line-clamp-3 w-full font-handwriting text-xl leading-relaxed break-words text-ink">
                   {message.message}
                 </p>
 
-                <p className="mt-4 truncate text-xs text-ink-soft">
-                  <span className="uppercase">to</span> {message.recipient}
-                </p>
+                <span className="flex min-w-0 items-center gap-3">
+                  <CoverArt src={message.coverUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-sm font-medium text-ink">{message.trackName}</span>
+                    <span className="truncate text-xs text-ink-soft">{message.artistName}</span>
+                  </span>
+                  <SpotifyLogo size={18} weight="fill" aria-hidden className="shrink-0 text-ink-soft" />
+                </span>
               </button>
             </li>
           ))}
