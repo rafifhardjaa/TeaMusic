@@ -5,7 +5,9 @@ import {
   ArrowsInSimple,
   ArrowsOutSimple,
   DownloadSimple,
+  PlayCircle,
   ShareNetwork,
+  Waveform,
 } from '@phosphor-icons/react';
 import { downloadStoryCard, shareMessage } from '../lib/share';
 import { useCoverColor } from '../lib/coverColor';
@@ -229,7 +231,9 @@ function NowPlayingCard({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const scrolled = useRef(false);
-  const [clock, setClock] = useState<{ position: number; duration: number } | null>(null);
+  const [clock, setClock] = useState<{ position: number; duration: number; paused: boolean } | null>(
+    null,
+  );
   const [picked, setPicked] = useState<number | null>(null);
   const [expanded, setExpanded] = useState(false);
 
@@ -253,6 +257,7 @@ function NowPlayingCard({
       setClock({
         position: payload.position,
         duration: typeof payload.duration === 'number' ? payload.duration : 0,
+        paused: Boolean(payload.isPaused),
       });
     };
 
@@ -263,6 +268,8 @@ function NowPlayingCard({
   // A tap wins over the clock; pausing hands control back to playback.
   const clockIndex = clock ? activeIndexAt(lines, clock.position, clock.duration) : -1;
   const activeLine = picked ?? (clockIndex >= 0 ? clockIndex : 0);
+  const paused = clock?.paused ?? true;
+  const timed = lines.some((line) => line.timeMs !== null);
 
   // The first pass is the mount, where line 0 is already in place; following it
   // would scroll the dialog for no reason.
@@ -309,16 +316,35 @@ function NowPlayingCard({
 
       {lines.length ? (
         <div className="border-t border-white/10 px-5 pt-3.5 pb-4">
-          <div className="mb-2.5 flex items-center justify-between">
-            <span className="text-[11px] font-bold tracking-wider text-white/75 uppercase">
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span className="shrink-0 text-[11px] font-bold tracking-wider text-white/75 uppercase">
               Lyrics
             </span>
+
+            {paused ? (
+              <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/60 normal-case">
+                <PlayCircle
+                  size={13}
+                  weight="fill"
+                  className="shrink-0 animate-pulse text-white/75"
+                />
+                <span className="truncate">
+                  {timed ? 'Tap play above to sync lyrics' : 'Tap play above to listen'}
+                </span>
+              </span>
+            ) : timed ? (
+              <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/70 normal-case">
+                <Waveform size={13} className="text-white/70" />
+                Synced
+              </span>
+            ) : null}
+
             <button
               type="button"
               onClick={() => setExpanded((value) => !value)}
               aria-expanded={expanded}
               aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
-              className="flex h-7 w-7 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40"
             >
               {expanded ? (
                 <ArrowsInSimple size={14} weight="bold" />
