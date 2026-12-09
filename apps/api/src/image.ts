@@ -2,11 +2,12 @@ import { Elysia, t } from 'elysia';
 import { logError } from './log';
 
 /**
- * Hosts we are willing to fetch on behalf of a client. Cover art comes from
- * Apple's CDN. The allowlist is what keeps this endpoint from being an open
+ * Hosts we are willing to fetch on behalf of a client. Cover art now comes
+ * from Spotify's CDN; Apple's hosts stay for artwork already stored in older
+ * messages. The allowlist is what keeps this endpoint from being an open
  * proxy for the rest of the internet.
  */
-const ALLOWED_HOST_SUFFIXES = ['mzstatic.com', 'apple.com'];
+const ALLOWED_HOST_SUFFIXES = ['scdn.co', 'mzstatic.com', 'apple.com'];
 
 const CONTENT_TYPES: Record<string, string> = {
   'image/jpeg': 'image/jpeg',

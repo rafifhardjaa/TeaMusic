@@ -26,6 +26,9 @@ export interface AppConfig {
    */
   upstashUrl: string;
   upstashToken: string;
+  /** Spotify app credentials for the Client Credentials flow (`src/spotify.ts`). */
+  spotifyClientId: string;
+  spotifyClientSecret: string;
 }
 
 /**
@@ -48,6 +51,8 @@ export function loadConfig(source: EnvSource): AppConfig {
     debug,
     upstashUrl: source.UPSTASH_REDIS_REST_URL?.trim() || '',
     upstashToken: source.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
+    spotifyClientId: source.SPOTIFY_CLIENT_ID?.trim() || '',
+    spotifyClientSecret: source.SPOTIFY_CLIENT_SECRET?.trim() || '',
   };
 }
 

@@ -4,18 +4,16 @@ import { ZODIAC_SIGNS, MOODS } from './domain';
 import { imageRoutes } from './image';
 import { logBreadcrumb, logError } from './log';
 import { checkRateLimit } from './rateLimit';
+import { SpotifyError, lookupSpotifyTrack, searchSpotifyTracks } from './spotify';
 
 /**
  * What this API carries: the static surface (health, zodiac/mood metadata),
  * the cover-art proxy canvas export needs, and the error sink the browser
  * reports crashes to.
  *
- * Track search and lookup deliberately do NOT live here. iTunes answers the
- * browser directly (`Access-Control-Allow-Origin: *`, preflight included), and
- * Apple rate-limits datacenter egress hard — from Cloudflare's IPs every
- * request came back 403/429, while each visitor's own address sails through.
- * The proxy was the unreliable half of that pair, so the browser calls the
- * provider itself: see `apps/web/src/lib/api.ts`.
+ * Track search and lookup DO live here: the Spotify client secret must stay on
+ * the server, and one cached Client Credentials token serves every visitor.
+ * See `src/spotify.ts` and `apps/web/src/lib/api.ts`.
  *
  * Message persistence is likewise absent: the browser talks to Supabase
  * directly with the publishable key, per ARCHITECTURE.md ("Supabase handles
@@ -126,6 +124,12 @@ export function createApp(adapter?: ElysiaAdapter) {
         set.status = 404;
         return { error: 'Not found' };
       }
+      if (error instanceof SpotifyError) {
+        set.status = error.status;
+        // The upstream status is a detail about someone else's infrastructure;
+        // the message names what the caller can do about it.
+        return { error: error.message };
+      }
 
       set.status = 500;
       if (config.debug) {
@@ -136,9 +140,36 @@ export function createApp(adapter?: ElysiaAdapter) {
     })
     .use(imageRoutes)
 
-    .get('/api/health', () => ({ ok: true, provider: 'itunes' as const }))
+    .get('/api/health', () => ({ ok: true, provider: 'spotify' as const }))
 
-    .get('/api/meta', () => ({ zodiac: ZODIAC_SIGNS, moods: MOODS, provider: 'itunes' as const }))
+    .get('/api/meta', () => ({ zodiac: ZODIAC_SIGNS, moods: MOODS, provider: 'spotify' as const }))
+
+    /**
+     * Track catalog, proxied here so the Spotify client secret never reaches a
+     * browser and so one shared token serves every visitor.
+     */
+    .get(
+      '/api/tracks/search',
+      async ({ query }) => {
+        const tracks = await searchSpotifyTracks(query.q, query.limit ?? 12);
+        return { tracks };
+      },
+      {
+        query: t.Object({
+          q: t.String({ minLength: 1, maxLength: 200 }),
+          limit: t.Optional(t.Numeric({ minimum: 1, maximum: 50 })),
+        }),
+      },
+    )
+
+    .get(
+      '/api/tracks/:id',
+      async ({ params }) => {
+        const track = await lookupSpotifyTrack(params.id);
+        return { track };
+      },
+      { params: t.Object({ id: t.String({ minLength: 1, maxLength: 64 }) }) },
+    )
 
     /**
      * Receives errors the browser caught but React swallowed. Without this the

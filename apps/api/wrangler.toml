@@ -20,9 +20,11 @@ routes = [
 ]
 
 # Workers delivers these as bindings with the first request; src/config.ts
-# picks them up through reconfigure() before the app is built. Nothing else
-# is needed: the browser calls iTunes itself (Apple rate-limits datacenter
-# addresses), and messages travel browser -> Supabase directly.
+# picks them up through reconfigure() before the app is built. Spotify
+# credentials are Worker secrets, not [vars]:
+#   wrangler secret put SPOTIFY_CLIENT_ID
+#   wrangler secret put SPOTIFY_CLIENT_SECRET
+# Messages travel browser -> Supabase directly.
 [vars]
 APP_ENV = "production"
 APP_DEBUG = "false"

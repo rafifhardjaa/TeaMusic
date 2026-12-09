@@ -25,6 +25,8 @@ export interface RateLimitRule {
 const RULES: Record<string, RateLimitRule> = {
   '/api/image': { windowSec: 60, max: 30 },
   '/api/meta': { windowSec: 60, max: 30 },
+  // Every call spends the app's shared Spotify token budget.
+  '/api/tracks/search': { windowSec: 60, max: 40 },
   '/api/errors': { windowSec: 3600, max: 10 },
 };
 

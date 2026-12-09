@@ -44,7 +44,7 @@ Search a recipient by name, or scroll through the latest 20 whispers. Each card 
 | Icons      | Phosphor only, zero emojis                   |
 | Design     | Adopted from the `vibe.html` prototype        |
 | Backend    | ElysiaJS — Bun locally, Cloudflare Workers live |
-| Tracks     | iTunes Search API (free, no auth)            |
+| Tracks     | Spotify Web API (Client Credentials)         |
 | Database   | Supabase (PostgreSQL), accessed from browser |
 | External   | Web Share API                                |
 
@@ -104,12 +104,13 @@ cp apps/web/.env.example apps/web/.env.local
 | `VITE_APP_ENV`                  | Optional. Browser mirror of the API's `APP_ENV`  |
 | `VITE_APP_DEBUG`                | Optional. Browser mirror of the API's `APP_DEBUG`|
 
-The API needs no provider credentials — it never talks to the provider (see
-the API section). Its optional config lives in `apps/api/.env` (copy
-`apps/api/.env.example`):
+The API holds the Spotify credentials, so they never reach a browser. Its
+config lives in `apps/api/.env` (copy `apps/api/.env.example`):
 
 | Variable                     | What it is                                             |
 | ---------------------------- | ------------------------------------------------------ |
+| `SPOTIFY_CLIENT_ID`          | Spotify app client id (Client Credentials flow)        |
+| `SPOTIFY_CLIENT_SECRET`      | Spotify app client secret; Worker secret in production |
 | `APP_ENV`                    | `production` fails closed; `development` unlocks detail |
 | `APP_DEBUG`                  | `true` only matters alongside a non-production `APP_ENV`|
 | `PORT`                       | Defaults to `8787`                                     |
@@ -127,7 +128,7 @@ and the API onto different hosts, set `ALLOWED_ORIGIN` to the frontend's exact
 origin — it is echoed back to that origin only, never to an unknown `Origin`
 and never as `*`.
 
-**Without Supabase keys the app runs in local mode** — messages are stored in `localStorage`, seeded from real iTunes tracks so artwork and previews behave exactly as live data would. The UI states which mode it is in.
+**Without Supabase keys the app runs in local mode**: messages are stored in `localStorage`, seeded from real Spotify tracks so artwork and previews behave exactly as live data would. The UI states which mode it is in.
 
 `sb_publishable_` keys are designed to ship to browsers and are still subject to RLS. Never use a service role key in frontend code.
 
@@ -154,48 +155,54 @@ Omitting a policy denies the operation outright. Since a public INSERT endpoint 
 
 ## API
 
-The API carries only what a browser cannot do for itself. Message persistence is not here: the browser talks to Supabase directly with the publishable key, per ARCHITECTURE.md. Track search is not here either — see *Why track search is not on the API* below.
+The API carries only what a browser cannot do for itself. Message persistence is not here: the browser talks to Supabase directly with the publishable key, per ARCHITECTURE.md. Track search is here because the Spotify client secret must stay on the server and one cached token serves every visitor.
 
-| Method | Route                | Purpose                             |
-| ------ | -------------------- | ----------------------------------- |
-| GET    | `/api/health`        | Service status                      |
-| GET    | `/api/meta`          | Zodiac + mood vocabularies          |
-| GET    | `/api/image?url=`    | Cover art proxy for image export    |
-| POST   | `/api/errors`        | Client breadcrumbs and error logs   |
+| Method | Route                    | Purpose                             |
+| ------ | ------------------------ | ----------------------------------- |
+| GET    | `/api/health`            | Service status                      |
+| GET    | `/api/meta`              | Zodiac + mood vocabularies          |
+| GET    | `/api/tracks/search?q=`  | Spotify track search                |
+| GET    | `/api/tracks/:id`        | Spotify track lookup                |
+| GET    | `/api/image?url=`        | Cover art proxy for image export    |
+| POST   | `/api/errors`            | Client breadcrumbs and error logs   |
 
 The mixer runs in the browser, not behind a route: `mixQuery` turns the picked
-zodiac and mood into an iTunes search (two words out of twenty give 96 distinct
+zodiac and mood into a Spotify search (two words out of twenty give 96 distinct
 queries), so the same pair always asks the provider for the same things. The
 exported card's colours come from the cover art itself, with a fixed house
 palette as the fallback when extraction fails.
 
-### Why track search is not on the API
+### Why track search goes through the API
 
-iTunes answers browsers directly — `Access-Control-Allow-Origin: *`, preflight
-included — so `apps/web/src/lib/api.ts` calls the provider itself, carrying the
-visitor's own IP. That matters because Apple rate-limits datacenter addresses
-into the ground: behind Cloudflare Workers every search came back 429 and every
-lookup 403, while the same requests from a residential connection succeed on
-the first try. A server-side proxy would have been the unreliable half of the
-pair. The documented limit (~20 requests per minute) is per IP — per visitor —
-and far above what one person generates while searching.
+The Spotify Web API requires OAuth. A browser cannot hold the client secret,
+and a client credentials token cannot be requested from a public bundle without
+exposing it. So `apps/api` owns the Client Credentials flow (`src/spotify.ts`),
+caches the token in module scope for its one hour lifetime, and forwards
+searches and lookups. The browser keeps calling `/api/tracks/...`, which the
+rate limiter counts because every search spends the same shared token budget.
+
+Spotify returns no 30 second clip for most of its catalog now (`preview_url` is
+deprecated and null), so a message stores an empty `preview_url` and plays no
+audio until the UI moves to the Spotify Embed player. Search and sending no
+longer depend on a clip being present.
 
 ### Why the image proxy exists
 
-Apple's CDN sometimes returns cover art without CORS headers, and
+Providers sometimes return cover art without CORS headers, and
 `html-to-image` must read the bytes to embed them in the exported story PNG.
 The proxy fetches server side, where the same-origin policy does not apply. It
-is restricted to `mzstatic.com` and `apple.com` over https, with a
+is restricted to `scdn.co`, `mzstatic.com` and `apple.com` over https, with a
 content-type allowlist and a 4 MB cap, so it is not an open proxy.
 
 ### Rate limiting
 
-Three routes are counted per caller address in Upstash Redis
+Four routes are counted per caller address in Upstash Redis
 (`src/rateLimit.ts`): `/api/image` and `/api/meta` allow 30 hits per minute,
-`/api/errors` 10 per hour — the proxy costs an upstream fetch and the error
-sink is an unbounded public POST. `/api/health` stays out on purpose: uptime
-probes run on a schedule nobody controls, and a probe answered with 429 is a
-false alarm, not a saved resource.
+`/api/tracks/search` 40, and `/api/errors` 10 per hour. The proxy costs an
+upstream fetch, every search spends the shared Spotify token budget, and the
+error sink is an unbounded public POST. `/api/health` stays out on purpose:
+uptime probes run on a schedule nobody controls, and a probe answered with 429
+is a false alarm, not a saved resource.
 
 Over the limit the answer is `429` with `retry-after` and the usual CORS
 pair, so the browser can read the refusal it caused. Everything else fails
@@ -215,6 +222,7 @@ pnpm run lint           # oxlint
 pnpm run build          # production bundle
 
 pnpm run check:api      # track cache: hit, 404, transport failure, abort
+pnpm run check:spotify  # token cache, 401 refresh, null lookup, 429 refusal
 pnpm run check:phosphor # weight trim keeps every icon loadable
 pnpm run check:ratelimit # counting, one-time TTL, 429 shape, fail-open
 pnpm run check:security # env reads, console calls confined to their modules
@@ -262,8 +270,8 @@ keeps both honest from the browser. Neither host needs a payment method.
   printf '%s' "$UPSTASH_REDIS_REST_TOKEN" | bunx wrangler secret put UPSTASH_REDIS_REST_TOKEN
   ```
 
-  Nothing else: messages go browser → Supabase directly, and track lookups
-  never pass through this worker — the browser calls iTunes itself.
+  Messages go browser → Supabase directly. Track search and lookup go through
+  this Worker, which owns the Spotify token.
 - **Domain:** Workers → *teamusic-api* → Settings → Domains & Routes →
   Custom Domains → `api.teamusic.my.id`. The zone lives on the same account,
   so the DNS record and the certificate are created automatically.

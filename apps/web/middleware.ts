@@ -93,8 +93,9 @@ export function truncate(value: string, max: number): string {
 }
 
 /**
- * iTunes hands out a 100px thumbnail (the app shows 600px); a link preview
- * wants a larger source so the card is not interpolated up from a stamp.
+ * Cover URLs arrive at their largest size, so this only guards the scheme.
+ * Older stored rows may still hold Apple's 100px template; the rewrite below
+ * lifts those too.
  */
 export function upsizeCover(url: string): string {
   if (!url.startsWith('https://')) return '';

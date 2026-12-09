@@ -11,4 +11,4 @@ const app = createApp().listen(config.port);
 // The banner names a port, so it belongs to the same switch as
 // the error detail rather than to stdout unconditionally.
 log(`TeaMusic API listening on http://localhost:${config.port}`);
-log(`  env: ${config.appEnv} — track lookups happen in the browser`);
+log(`  env: ${config.appEnv} — track lookups are proxied through this API`);
