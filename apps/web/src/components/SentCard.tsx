@@ -63,9 +63,9 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
   }
 
   return (
-    <div className="rounded-[1.5rem] border border-line bg-white p-6 shadow-soft sm:p-8">
+    <div className="rounded-[1.5rem] border border-line bg-paper-alt p-6 shadow-soft sm:p-8">
       <div className="flex items-center gap-3">
-        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent text-white">
+        <span className="flex h-9 w-9 items-center justify-center rounded-full bg-crimson text-ink">
           <Check size={18} weight="bold" />
         </span>
         <div>
@@ -90,7 +90,7 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
           type="button"
           onClick={() => void copyLink()}
           className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-            copied ? 'bg-accent text-white' : 'border border-line bg-white text-ink hover:border-accent'
+            copied ? 'bg-crimson text-ink' : 'border border-line bg-field text-ink hover:border-accent'
           }`}
           aria-label="Copy share link"
         >

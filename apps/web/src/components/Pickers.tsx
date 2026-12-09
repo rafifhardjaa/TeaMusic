@@ -56,7 +56,7 @@ export function ZodiacRail({ onChange }: RailProps) {
               aria-pressed={active}
               onClick={(event) => choose(sign, event.currentTarget)}
               className={`flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-[13px] font-medium transition-colors sm:justify-start sm:gap-2 sm:px-5 sm:py-2.5 sm:text-sm ${
-                active ? 'border-ink bg-ink text-white' : 'border-line bg-white text-ink hover:border-ink-soft'
+                active ? 'border-crimson bg-crimson text-ink' : 'border-line bg-field text-ink hover:border-crimson'
               }`}
             >
               {Glyph ? (
@@ -106,22 +106,22 @@ export function MoodGrid({ onChange }: RailProps) {
               aria-pressed={active}
               onClick={(event) => choose(option, event.currentTarget)}
               className={`flex flex-col items-start rounded-2xl border p-3 text-left transition-all sm:p-4 ${
-                active ? 'border-ink bg-ink' : 'border-line bg-white hover:border-ink-soft'
+                active ? 'border-crimson bg-crimson' : 'border-line bg-field hover:border-crimson'
               }`}
             >
               {Glyph ? (
                 <Glyph
                   size={26}
                   weight="light"
-                  className={`mb-1.5 h-5 w-5 sm:mb-2 sm:h-[26px] sm:w-[26px] ${active ? 'text-white' : 'text-ink'}`}
+                  className="mb-1.5 h-5 w-5 text-ink sm:mb-2 sm:h-[26px] sm:w-[26px]"
                 />
               ) : null}
-              <span className={`text-[13px] font-semibold sm:text-sm ${active ? 'text-white' : 'text-ink'}`}>
+              <span className="text-[13px] font-semibold text-ink sm:text-sm">
                 {MOOD_META[option].label}
               </span>
               <span
                 className={`mt-0.5 line-clamp-2 text-[11px] sm:line-clamp-none sm:text-xs ${
-                  active ? 'text-white/70' : 'text-ink-soft'
+                  active ? 'text-ink/70' : 'text-ink-soft'
                 }`}
               >
                 {MOOD_META[option].blurb}

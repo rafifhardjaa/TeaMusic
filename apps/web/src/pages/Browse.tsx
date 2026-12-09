@@ -158,7 +158,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
               onChange={(event) => setTerm(event.target.value)}
               placeholder="Enter recipient name..."
               aria-label="Search messages by recipient"
-              className="w-full rounded-xl border border-line bg-transparent py-2.5 pl-8 pr-4 text-ink placeholder:text-ink-soft focus:border-accent focus:outline-none transition-colors duration-200"
+              className="w-full rounded-xl border border-line bg-field py-2.5 pl-8 pr-4 text-ink placeholder:text-ink-soft focus:border-crimson focus:outline-none transition-colors duration-200"
             />
           </div>
           <Button type="submit" size="md">Search</Button>
@@ -186,7 +186,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
       </div>
 
       {showFilters ? (
-        <div className="mt-8 space-y-5 rounded-2xl border border-line bg-white p-5">
+        <div className="mt-8 space-y-5 rounded-2xl border border-line bg-paper-alt p-5">
           <div>
             <MetaLabel>Mood</MetaLabel>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -200,7 +200,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
                     aria-pressed={active}
                     onClick={() => setMood(active ? null : option)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active ? 'border-ink bg-ink text-white' : 'border-line text-ink hover:border-ink-soft'
+                      active ? 'border-crimson bg-crimson text-ink' : 'border-line bg-field text-ink hover:border-crimson'
                     }`}
                   >
                     {Glyph ? <Glyph size={13} weight="light" /> : null}
@@ -223,7 +223,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
                     aria-pressed={active}
                     onClick={() => setZodiac(active ? null : option)}
                     className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active ? 'border-ink bg-ink text-white' : 'border-line text-ink hover:border-ink-soft'
+                      active ? 'border-crimson bg-crimson text-ink' : 'border-line bg-field text-ink hover:border-crimson'
                     }`}
                   >
                     {ZODIAC_META[option].label}
@@ -279,7 +279,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
               <button
                 type="button"
                 onClick={() => onOpen(message)}
-                className="group flex h-full w-full min-w-0 flex-col rounded-2xl border border-line bg-white p-4 text-left transition-colors duration-200 hover:border-accent"
+                className="group flex h-full w-full min-w-0 flex-col rounded-2xl border border-line bg-paper-alt p-4 text-left transition-colors duration-200 hover:border-accent"
               >
                 <div className="flex min-w-0 items-center gap-3">
                   <CoverArt src={message.coverUrl} alt="" className="h-12 w-12 shrink-0" />
@@ -308,7 +308,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
       ) : null}
 
       {listStatus === 'ready' && hasBase && filtered.length === 0 && filtersActive ? (
-        <div className="mt-8 rounded-2xl border border-line bg-white p-8 text-center">
+        <div className="mt-8 rounded-2xl border border-line bg-paper-alt p-8 text-center">
           <p className="font-serif text-lg text-ink">No whispers match those filters.</p>
           <Button variant="secondary" onClick={() => { setMood(null); setZodiac(null); }} className="mt-4">
             Clear filters
@@ -317,7 +317,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
       ) : null}
 
       {listStatus === 'ready' && hasSearched && !exploring && results.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-line bg-white p-10 text-center">
+        <div className="mt-10 rounded-2xl border border-line bg-paper-alt p-10 text-center">
           <p className="font-serif text-xl text-ink">No messages found for this name.</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-soft">
             Check the spelling or try a different name.

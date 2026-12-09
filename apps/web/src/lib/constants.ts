@@ -7,13 +7,16 @@ interface Display {
   icon: string;
 }
 
-/** House palette, used by the export card and any surface with no accent. */
+/**
+ * House palette, used by the export card and any surface with no accent.
+ * Mirrors the Dark Crimson and Velvet Night tokens: obsidian paper, ivory ink.
+ */
 export const FALLBACK_PALETTE = {
-  primary: '#D97757',
-  secondary: '#C4A882',
-  accent: '#8FA9A4',
-  ink: '#22211F',
-  paper: '#F4F2EC',
+  primary: '#9E1B32',
+  secondary: '#B8253F',
+  accent: '#E4556E',
+  ink: '#F6EFEA',
+  paper: '#0E0A0B',
 } as const;
 
 export const ZODIAC_META: Record<ZodiacSign, Display> = {
@@ -71,7 +74,7 @@ const MOOD_SEED: Record<Mood, string> = {
 };
 
 /**
- * The mixer query. Two words out of twenty give 96 distinct iTunes searches,
+ * The mixer query. Two words out of twenty give 96 distinct Spotify searches,
  * which is as much curation as a fixed lookup table of combinations buys.
  */
 export function mixQuery(zodiac: ZodiacSign, mood: Mood): string {

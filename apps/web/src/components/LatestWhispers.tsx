@@ -64,7 +64,7 @@ function WhisperCard({ message, onOpen }: { message: Message; onOpen: (message: 
     <button
       type="button"
       onClick={() => onOpen(message)}
-      className="group flex w-[280px] shrink-0 snap-start flex-col gap-4 rounded-[1.5rem] border border-line bg-white p-5 text-left shadow-soft transition-colors duration-300 hover:border-accent sm:w-[340px] sm:gap-5 sm:p-6"
+      className="group flex w-[280px] shrink-0 snap-start flex-col gap-4 rounded-[1.5rem] border border-line bg-paper-alt p-5 text-left shadow-soft transition-colors duration-300 hover:border-accent sm:w-[340px] sm:gap-5 sm:p-6"
     >
       <MetaLabel>To: {message.recipient}</MetaLabel>
 
@@ -74,7 +74,7 @@ function WhisperCard({ message, onOpen }: { message: Message; onOpen: (message: 
 
       <div className="mt-auto h-px w-full bg-line/60" />
 
-      <div className="-mx-2 flex items-center gap-4 rounded-xl p-2 transition-colors group-hover:bg-paper/70">
+      <div className="-mx-2 flex items-center gap-4 rounded-xl p-2 transition-colors group-hover:bg-field/70">
         <CoverArt src={message.coverUrl} alt="" className="h-10 w-10 rounded-lg sm:h-12 sm:w-12" />
         <div className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-semibold text-ink">{message.trackName}</span>

@@ -11,7 +11,7 @@ import { PreviewToggle } from './PreviewControls';
 import { CoverArt } from './ui/CoverArt';
 import { MetaLabel } from './ui/Card';
 
-/** How many candidates the mixer offers. iTunes returns far more than this. */
+/** How many candidates the mixer offers. Spotify caps a search at 10. */
 const MIX_CANDIDATES = 6;
 
 /**
@@ -83,7 +83,7 @@ export function PreviewCard() {
   }, [track?.id]);
 
   /**
-   * The mixer: a real iTunes search built from the sign and the mood, not an
+   * The mixer: a real Spotify search built from the sign and the mood, not an
    * invented profile. The user picks from the hits, so the result is a track
    * they can actually send.
    */
@@ -119,7 +119,13 @@ export function PreviewCard() {
 
       {/* Phones lose ~90px of height and 12px of padding: the card still reads
           as the centerpiece, but it no longer pushes the pickers off-screen. */}
-      <div className="relative flex min-h-[340px] flex-col overflow-hidden rounded-[1.5rem] border border-line/60 bg-white p-5 shadow-soft sm:min-h-[430px] sm:p-8">
+      <div className="relative flex min-h-[340px] flex-col overflow-hidden rounded-[1.5rem] border border-line/60 bg-paper-alt p-5 shadow-soft sm:min-h-[430px] sm:p-8">
+        {/* Crimson light behind the vinyl, so the card reads as a lit room. */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{ background: 'radial-gradient(circle at 50% 30%, rgba(158,27,50,0.22), transparent 70%)' }}
+        />
         <div className="relative z-10 flex items-center justify-between">
           <MetaLabel>
             To: <span className="text-ink">{recipient.trim() || 'Someone'}</span>
@@ -133,7 +139,7 @@ export function PreviewCard() {
             */}
             <div
               ref={vinylRef}
-              className="absolute inset-0 rounded-full bg-ink shadow-sm"
+              className="absolute inset-0 rounded-full bg-[#0B0708] shadow-sm"
               style={{
                 backgroundImage:
                   'repeating-radial-gradient(circle at center, rgba(255,255,255,0.09) 0 1px, transparent 1px 3px)',
@@ -147,7 +153,7 @@ export function PreviewCard() {
                 }}
               />
               <div className="absolute inset-1 rounded-full border border-white/15" />
-              <div className="absolute top-1/2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent shadow-sm" />
+              <div className="absolute top-1/2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-crimson shadow-[0_0_10px_rgba(158,27,50,0.8)]" />
             </div>
           </div>
         </div>
@@ -159,7 +165,7 @@ export function PreviewCard() {
         </div>
 
         {/* Track row */}
-        <div className="group relative z-10 mt-auto flex items-center gap-4 rounded-2xl border border-line/60 bg-paper/50 p-3 transition-colors hover:bg-paper">
+        <div className="group relative z-10 mt-auto flex items-center gap-4 rounded-2xl border border-[#3A242A] bg-[#1F1619]/85 p-3 backdrop-blur-md transition-colors hover:border-accent">
           <div
             ref={coverRef}
             className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg border border-line/50 shadow-sm sm:h-14 sm:w-14"
@@ -172,7 +178,7 @@ export function PreviewCard() {
                 </div>
               </>
             ) : (
-              <div className="flex h-full w-full items-center justify-center bg-line/40">
+              <div className="flex h-full w-full items-center justify-center bg-field">
                 <MetaLabel>Select</MetaLabel>
               </div>
             )}
@@ -205,7 +211,7 @@ export function PreviewCard() {
               href={track.externalUrl}
               target="_blank"
               rel="noreferrer"
-              aria-label="Open in Apple Music"
+              aria-label="Open in Spotify"
               className={`shrink-0 rounded-full p-2 text-ink-soft transition-colors hover:text-accent ${track.previewUrl ? '' : 'ml-auto'}`}
             >
               <ArrowSquareOut size={17} weight="light" />
@@ -225,7 +231,7 @@ export function PreviewCard() {
       </button>
 
       {candidates.length > 0 ? (
-        <div className="mt-4 rounded-2xl border border-line bg-white p-2">
+        <div className="mt-4 rounded-2xl border border-line bg-paper-alt p-2">
           <MetaLabel className="block px-2 pt-1 pb-2">Pick one for the card</MetaLabel>
           <ul className="max-h-64 space-y-1 overflow-y-auto">
             {candidates.map((candidate) => (

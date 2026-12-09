@@ -133,7 +133,7 @@ export function Home() {
       */}
       {deepLinkStatus === 'missing' ? (
         <div className="mx-auto w-full max-w-7xl px-5">
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-paper-alt px-5 py-4">
             <p className="flex min-w-0 items-center gap-2 text-sm text-ink-soft">
               <LinkSimpleBreak size={16} weight="light" className="shrink-0 text-accent" />
               That whisper link could not be opened. It may have expired, or it was never there.
@@ -266,18 +266,18 @@ function WhisperSkeleton() {
             <div
               key={slot}
               aria-hidden
-              className="flex w-[280px] shrink-0 flex-col gap-5 rounded-[1.5rem] border border-line bg-white p-6 sm:w-[340px]"
+              className="flex w-[280px] shrink-0 flex-col gap-5 rounded-[1.5rem] border border-line bg-paper-alt p-6 sm:w-[340px]"
             >
-              <div className="h-3 w-24 rounded-full bg-line/40" />
+              <div className="h-3 w-24 rounded-full bg-field" />
               <div className="flex flex-col gap-2">
-                <div className="h-5 w-full rounded-full bg-line/40" />
-                <div className="h-5 w-4/5 rounded-full bg-line/40" />
+                <div className="h-5 w-full rounded-full bg-field" />
+                <div className="h-5 w-4/5 rounded-full bg-field" />
               </div>
               <div className="mt-auto flex items-center gap-4">
-                <div className="h-12 w-12 rounded-lg bg-line/40" />
+                <div className="h-12 w-12 rounded-lg bg-field" />
                 <div className="flex flex-1 flex-col gap-1.5">
-                  <div className="h-3.5 w-2/3 rounded-full bg-line/40" />
-                  <div className="h-3 w-1/3 rounded-full bg-line/40" />
+                  <div className="h-3.5 w-2/3 rounded-full bg-field" />
+                  <div className="h-3 w-1/3 rounded-full bg-field" />
                 </div>
               </div>
             </div>

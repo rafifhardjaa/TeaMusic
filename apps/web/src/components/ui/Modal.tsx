@@ -35,7 +35,7 @@ export function Modal({ open, onClose, labelledBy, children }: Props) {
         type="button"
         aria-label="Close"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-ink/35 backdrop-blur-[2px]"
+        className="absolute inset-0 cursor-default bg-black/60 backdrop-blur-[2px]"
       />
       {/*
         The shell carries no overflow of its own: it is sized by its content,
@@ -48,7 +48,7 @@ export function Modal({ open, onClose, labelledBy, children }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className="relative max-h-[92vh] w-full max-w-lg rounded-t-2xl border border-line bg-paper sm:rounded-2xl"
+        className="relative max-h-[92vh] w-full max-w-lg rounded-t-2xl border border-line bg-paper-alt sm:rounded-2xl"
       >
         <button
           type="button"

@@ -44,7 +44,7 @@ export function CoverArt({ src, alt, className = '', rounded = 'rounded-lg', via
     return (
       <div
         aria-hidden
-        className={`shrink-0 bg-line/40 ${rounded} ${className}`}
+        className={`shrink-0 bg-field ${rounded} ${className}`}
         style={
           className.includes('h-') && className.includes('w-') ? undefined : { width: '100%', paddingTop: '100%' }
         }

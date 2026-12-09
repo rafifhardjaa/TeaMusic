@@ -3,37 +3,47 @@
 @import 'tailwindcss';
 
 /*
- * Tokens adopted from vibe.html. The palette is the warm Anthropic-style set
- * that prototype settled on, which sits a shade warmer and darker than the
- * first pass:
+ * Dark Crimson and Velvet Night.
  *
- *   bg     #F4F2EC   was #FAF9F6
- *   text   #22211F   was #2D2B2A
- *   muted  #76736A   was #5C5A59
- *   border #E3DFD5   was #E5E2DC
- *   accent #D97757   unchanged
+ * The palette is a fixed brand direction, not a system preference: the product
+ * is a late-night, anonymous note, so the room stays dark and the crimson is
+ * the only voice that speaks. Tokens are named for their role, so every view
+ * inherits the theme without a per-component palette.
  *
- * JetBrains Mono is retained because DESIGN.md requires it for micro-copy,
- * even though the prototype dropped it.
+ *   paper     #0E0A0B  Deep Obsidian
+ *   surface   #171113  Smoked Velvet
+ *   border    #2E1E22  subtle burgundy
+ *   text      #F6EFEA  Warm Ivory
+ *   muted     #9E8D91  Dusty Mauve-Gray
+ *   accent    #E4556E  Rose, the text-safe tint of crimson
+ *   crimson   #9E1B32  Dark Crimson, used for fills
+ *
+ * Both accent values come from the same crimson hue. The fill is too dark to
+ * read as text on obsidian (2.5:1), so `accent` is the raised tint that clears
+ * WCAG AA (5.4:1) while `crimson` keeps the buttons on brand.
  */
 @theme {
-  --color-ink: #22211f;
-  --color-ink-soft: #76736a;
-  --color-ink-faint: #5c5a59;
-  --color-line: #e3dfd5;
-  --color-accent: #d97757;
-  --color-accent-ink: #a8462a;
-  --color-paper: #f4f2ec;
-  --color-paper-alt: #faf9f6;
+  --color-ink: #f6efea;
+  --color-ink-soft: #9e8d91;
+  --color-ink-faint: #8b797e;
+  --color-line: #2e1e22;
+  /* Inputs and unselected pills sit one step above the surface, not below it. */
+  --color-field: #1f1619;
+  --color-accent: #e4556e;
+  --color-accent-ink: #f0879a;
+  --color-paper: #0e0a0b;
+  --color-paper-alt: #171113;
+  --color-crimson: #9e1b32;
+  --color-crimson-hover: #b8253f;
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
   --font-handwriting: 'Kalam', ui-serif, cursive;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* From vibe.html: soft, low-contrast elevation rather than heavy borders. */
-  --shadow-soft: 0 8px 30px rgb(34 33 31 / 0.04);
-  --shadow-lift: 0 12px 40px rgb(34 33 31 / 0.08);
+  /* Elevation is black-based on a dark room; a coloured shadow would glow. */
+  --shadow-soft: 0 8px 30px rgb(0 0 0 / 0.45);
+  --shadow-lift: 0 12px 40px rgb(0 0 0 / 0.55);
 }
 
 @layer base {
@@ -66,7 +76,7 @@
    * onto the other axis) turns the element into a scroll container, which
    * silently disables position:sticky for everything inside it. Clip
    * restrains the axis without creating a scroll container, so sticky keeps
-   * working. No w-screen elements exist to audit; verified by grep.
+   * working.
    */
   html,
   body,
@@ -75,20 +85,20 @@
   }
 
   ::selection {
-    background-color: var(--color-accent);
-    color: #ffffff;
+    background-color: var(--color-crimson);
+    color: var(--color-ink);
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-ink);
+    outline: 2px solid var(--color-accent);
     outline-offset: 2px;
   }
 
-  /* A contained input with a soft terracotta focus ring, as in the prototype. */
+  /* A velvet field with a crimson focus ring. */
   .field {
     width: 100%;
     border: 1px solid var(--color-line);
-    background-color: #ffffff;
+    background-color: #1f1619;
     color: var(--color-ink);
     transition:
       border-color 0.2s ease,
@@ -101,8 +111,8 @@
 
   .field:focus {
     outline: none;
-    border-color: var(--color-accent);
-    box-shadow: 0 0 0 4px rgb(217 119 87 / 0.15);
+    border-color: var(--color-crimson);
+    box-shadow: 0 0 0 4px rgb(158 27 50 / 0.25);
   }
 
   /* Horizontal scrollers used by the zodiac rail. */

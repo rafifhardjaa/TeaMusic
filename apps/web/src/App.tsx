@@ -94,11 +94,11 @@ function RouteSkeleton() {
   return (
     <div className="mx-auto max-w-6xl px-5 py-20" role="status" aria-busy="true">
       <span className="sr-only">Loading this page</span>
-      <div className="h-10 w-52 rounded-lg bg-line/40" />
-      <div className="mt-6 h-4 w-80 max-w-full rounded-full bg-line/40" />
+      <div className="h-10 w-52 rounded-lg bg-field" />
+      <div className="mt-6 h-4 w-80 max-w-full rounded-full bg-field" />
       <div className="mt-12 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {[0, 1, 2].map((slot) => (
-          <div key={slot} aria-hidden className="h-40 rounded-2xl bg-line/40" />
+          <div key={slot} aria-hidden className="h-40 rounded-2xl bg-field" />
         ))}
       </div>
     </div>

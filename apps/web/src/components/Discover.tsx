@@ -27,18 +27,24 @@ export function VibeOfTheDay({ onUse }: { onUse: () => void }) {
   return (
     <section
       aria-labelledby="vibe-of-day-heading"
-      className="relative overflow-hidden rounded-[1.5rem] border border-line bg-ink p-5 text-white sm:p-8"
+      className="relative overflow-hidden rounded-[1.5rem] border border-line bg-paper-alt p-5 text-ink sm:p-8"
     >
+      {/* A corner of crimson light, the only glow this card spends. */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full"
+        style={{ background: 'radial-gradient(circle, rgba(158,27,50,0.28), transparent 70%)' }}
+      />
       <div className="relative flex flex-wrap items-center justify-between gap-4 sm:gap-6">
         <div>
-          <p className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-white/60 uppercase">
+          <p className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-ink/55 uppercase">
             <Sparkle size={13} weight="light" />
             Vibe of the day
           </p>
           <h2 id="vibe-of-day-heading" className="mt-2 font-serif text-xl font-bold sm:text-2xl">
             {ZODIAC_META[vibe.zodiac].label} energy, {MOOD_META[vibe.mood].label.toLowerCase()} mood
           </h2>
-          <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-white/70 sm:text-sm">
+          <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-ink/70 sm:text-sm">
             {ZODIAC_META[vibe.zodiac].blurb} {MOOD_META[vibe.mood].blurb}
           </p>
         </div>
@@ -52,7 +58,7 @@ export function VibeOfTheDay({ onUse }: { onUse: () => void }) {
             return (
               <div
                 key={name}
-                className="flex h-11 w-11 items-center justify-center rounded-2xl bg-white/10 sm:h-14 sm:w-14"
+                className="flex h-11 w-11 items-center justify-center rounded-2xl border border-line bg-field sm:h-14 sm:w-14"
               >
                 {Mark ? <Mark size={26} weight="light" className="h-5 w-5 sm:h-[26px] sm:w-[26px]" /> : null}
               </div>
@@ -64,11 +70,11 @@ export function VibeOfTheDay({ onUse }: { onUse: () => void }) {
       <button
         type="button"
         onClick={useThis}
-        className="relative mt-5 inline-flex items-center gap-2 rounded-full bg-white px-5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-paper sm:mt-6 sm:py-2.5"
+        className="relative mt-5 inline-flex items-center gap-2 rounded-full bg-crimson px-5 py-2 text-sm font-semibold text-ink shadow-[0_0_25px_rgba(158,27,50,0.35)] transition-colors hover:bg-crimson-hover sm:mt-6 sm:py-2.5"
       >
         <MaskHappy size={15} weight="light" />
         Start with this vibe
-        <StarFour size={13} weight="light" className="text-accent" />
+        <StarFour size={13} weight="light" className="text-ink" />
       </button>
     </section>
   );

@@ -124,7 +124,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
 
   if (selected) {
     return (
-      <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-3">
+      <div className="flex items-center gap-4 rounded-2xl border border-line bg-paper-alt p-3">
         <img src={selected.coverUrl} alt="" className="h-16 w-16 shrink-0 rounded-lg object-cover" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-serif text-base text-ink">{selected.name}</p>
@@ -222,7 +222,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
 export function TrackRow({ track, onSelect }: { track: Track; onSelect: (track: Track) => void }) {
   const stop = useAudioStore((state) => state.stop);
   return (
-    <li className="group flex items-center gap-2 rounded-xl p-2 transition-colors duration-200 hover:bg-paper-alt" role="option">
+    <li className="group flex items-center gap-2 rounded-xl p-2 transition-colors duration-200 hover:bg-field" role="option">
       <button
         type="button"
         onClick={(e) => {
