@@ -211,7 +211,7 @@ function InboxRow({
   onVibeBack: (message: Message) => void;
 }) {
   return (
-    <div className="group rounded-2xl border border-line bg-paper-alt p-5 transition-colors hover:border-accent">
+    <div className="group rounded-2xl border border-line bg-paper-alt p-5 transition-colors hover:border-[#633C49]">
       <div className="flex items-start gap-4">
         <button
           type="button"
@@ -242,7 +242,7 @@ function InboxRow({
         <button
           type="button"
           onClick={() => onVibeBack(message)}
-          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-accent hover:text-accent"
+          className="inline-flex items-center gap-2 rounded-full border border-line px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-[#633C49] hover:text-accent"
         >
           <PaperPlaneTilt size={13} weight="light" />
           Answer with a track

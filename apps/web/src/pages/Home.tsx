@@ -118,7 +118,7 @@ export function Home() {
             <button
               type="button"
               onClick={close}
-              className="shrink-0 rounded-full border border-line px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-crimson"
+              className="shrink-0 rounded-full border border-line px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-[#633C49]"
             >
               Dismiss
             </button>

@@ -215,7 +215,7 @@ function darkenCover(hex: string): string {
   return `#${channel(1)}${channel(3)}${channel(5)}`;
 }
 
-const FALLBACK_BG = '#3B151E';
+const FALLBACK_BG = '#4A1C28';
 
 function NowPlayingCard({
   message,

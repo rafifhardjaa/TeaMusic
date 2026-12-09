@@ -157,7 +157,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
               onChange={(event) => setTerm(event.target.value)}
               placeholder="Enter recipient name..."
               aria-label="Search messages by recipient"
-              className="w-full rounded-xl border border-line bg-field py-2.5 pl-8 pr-4 text-ink placeholder:text-ink-soft focus:border-crimson focus:outline-none transition-colors duration-200"
+              className="w-full rounded-xl border border-line bg-field py-2.5 pl-8 pr-4 text-ink placeholder:text-ink-faint focus:border-crimson focus:outline-none transition-colors duration-200"
             />
           </div>
           <Button type="submit" size="md">Search</Button>
@@ -199,7 +199,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
                     aria-pressed={active}
                     onClick={() => setMood(active ? null : option)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active ? 'border-crimson bg-crimson text-ink' : 'border-line bg-field text-ink hover:border-crimson'
+                      active ? 'border-crimson bg-crimson text-[#FFF9F6]' : 'border-[#453239] bg-[#2E2226] text-[#D6C5CA] hover:border-[#633C49]'
                     }`}
                   >
                     {Glyph ? <Glyph size={13} weight="light" /> : null}
@@ -222,7 +222,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
                     aria-pressed={active}
                     onClick={() => setZodiac(active ? null : option)}
                     className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active ? 'border-crimson bg-crimson text-ink' : 'border-line bg-field text-ink hover:border-crimson'
+                      active ? 'border-crimson bg-crimson text-[#FFF9F6]' : 'border-[#453239] bg-[#2E2226] text-[#D6C5CA] hover:border-[#633C49]'
                     }`}
                   >
                     {ZODIAC_META[option].label}
@@ -278,7 +278,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
               <button
                 type="button"
                 onClick={() => onOpen(message)}
-                className="group flex h-full w-full min-w-0 flex-col justify-between gap-4 rounded-2xl border border-line bg-paper-alt p-5 text-left transition-colors duration-200 hover:border-crimson"
+                className="group flex h-full w-full min-w-0 flex-col justify-between gap-4 rounded-2xl border border-line bg-paper-alt p-5 text-left transition-colors duration-200 hover:border-[#633C49]"
               >
                 <span className="inline-flex w-fit items-center rounded-full border border-line bg-field px-3 py-1 font-mono text-[11px] text-ink-soft">
                   To: {message.recipient}

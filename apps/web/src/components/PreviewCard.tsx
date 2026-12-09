@@ -125,32 +125,23 @@ export function PreviewCard() {
 
       <div className="mx-auto flex w-full max-w-[430px] flex-col items-center rounded-2xl border border-line bg-paper-alt px-8 py-9 text-center shadow-2xl">
         {/*
-          The only moving part of the card. The disc turns while a track is on
-          it; the centre label counter-rotates so the title stays readable, and
-          both stop under prefers-reduced-motion.
+          The only moving part of the card: a full-bleed picture disc that
+          turns continuously, so the spinning sheen reads like a real record
+          catching light. Motion-safe only: reduced motion parks it.
         */}
         <div
           aria-hidden
-          className={`relative h-44 w-44 shrink-0 rounded-full border border-[#3A242A] bg-[radial-gradient(circle,#1c1618_0%,#0c090a_100%)] shadow-[0_0_30px_rgba(158,27,50,0.3)] sm:h-48 sm:w-48 ${
-            track ? 'motion-safe:animate-[spin_6s_linear_infinite]' : ''
-          }`}
+          className="relative h-44 w-44 shrink-0 overflow-hidden rounded-full border-2 border-[#4A353D] shadow-[0_12px_35px_rgba(0,0,0,0.45)] motion-safe:animate-[spin_12s_linear_infinite] sm:h-48 sm:w-48"
         >
-          <div
-            className="absolute inset-0 rounded-full"
-            style={{
-              backgroundImage:
-                'repeating-radial-gradient(circle at center, rgba(255,255,255,0.05) 0 1px, transparent 1px 3px)',
-            }}
-          />
-          <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0%,rgba(255,255,255,0.08)_25%,transparent_50%,rgba(255,255,255,0.06)_75%,transparent_100%)]" />
-          <div
-            className={`absolute top-1/2 left-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center overflow-hidden rounded-full border border-crimson/40 bg-[#2A1016] px-3 ${
-              track ? 'motion-safe:animate-[spin_6s_linear_infinite_reverse]' : ''
-            }`}
-          >
-            <span className="line-clamp-3 font-serif text-[11px] leading-tight text-ink">
-              {track ? track.name : 'TeaMusic.'}
-            </span>
+          {track?.coverUrl ? (
+            <img src={track.coverUrl} alt="" className="h-full w-full rounded-full object-cover" />
+          ) : (
+            <div className="h-full w-full bg-[radial-gradient(circle_at_center,#4A1C28_0%,#261C20_70%,#181214_100%)]" />
+          )}
+          <div className="absolute inset-0 rounded-full bg-[repeating-radial-gradient(circle_at_center,transparent_0px,transparent_5px,rgba(0,0,0,0.18)_6px,transparent_7px)]" />
+          <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0%,rgba(255,255,255,0.18)_20%,transparent_45%,rgba(255,255,255,0.14)_70%,transparent_100%)]" />
+          <div className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-black/25 backdrop-blur-[1px]">
+            <div className="h-5 w-5 rounded-full border-2 border-[#4A353D] bg-[#181214] shadow-inner" />
           </div>
         </div>
 
@@ -161,9 +152,9 @@ export function PreviewCard() {
         <p className="mt-3 font-handwriting text-2xl leading-snug text-ink sm:text-[26px]">
           {message.trim() ? (
             <>
-              <span className="mr-1 font-serif text-[#C83E53]">“</span>
+              <span className="mr-1 font-serif text-[#D94B64]">“</span>
               {message.trim()}
-              <span className="ml-1 font-serif text-[#C83E53]">”</span>
+              <span className="ml-1 font-serif text-[#D94B64]">”</span>
             </>
           ) : (
             'Write a message to see it here...'
@@ -212,7 +203,7 @@ export function PreviewCard() {
           type="button"
           onClick={() => void handleDownload()}
           disabled={exporting}
-          className="flex items-center gap-2 rounded-xl border border-line bg-paper-alt px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-crimson disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xl border border-line bg-paper-alt px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-[#633C49] disabled:opacity-50"
         >
           <DownloadSimple size={15} weight="light" />
           Download story card
@@ -221,7 +212,7 @@ export function PreviewCard() {
           type="button"
           onClick={() => void handleShare()}
           disabled={exporting}
-          className="flex items-center gap-2 rounded-xl border border-line bg-paper-alt px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-crimson disabled:opacity-50"
+          className="flex items-center gap-2 rounded-xl border border-line bg-paper-alt px-4 py-2 text-xs font-medium text-ink transition-colors hover:border-[#633C49] disabled:opacity-50"
         >
           <ShareNetwork size={15} weight="light" />
           Share
@@ -253,7 +244,7 @@ export function PreviewCard() {
 
 function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-md border border-line bg-field px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-ink-soft uppercase">
+    <span className="rounded-md border border-[#453239] bg-[#2E2226] px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#D6C5CA] uppercase">
       {children}
     </span>
   );

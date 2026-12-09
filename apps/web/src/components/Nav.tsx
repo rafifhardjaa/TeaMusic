@@ -85,7 +85,7 @@ export function Nav() {
             href="https://saweria.co/lazycodix"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 rounded-full border border-line bg-paper-alt px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-crimson"
+            className="flex items-center gap-2 rounded-full border border-line bg-paper-alt px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-[#633C49]"
           >
             <Heart size={14} weight="fill" className="text-crimson" />
             Donate

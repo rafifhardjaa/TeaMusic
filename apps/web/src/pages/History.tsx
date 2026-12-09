@@ -77,8 +77,8 @@ export function History() {
               onClick={() => void copyLink(entry)}
               className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors ${
                 copiedId === entry.id
-                  ? 'border-crimson bg-crimson text-ink'
-                  : 'border-line bg-field text-ink hover:border-accent'
+                  ? 'border-crimson bg-crimson text-[#FFF9F6]'
+                  : 'border-[#453239] bg-[#2E2226] text-[#D6C5CA] hover:border-[#633C49]'
               }`}
               aria-label="Copy link"
             >

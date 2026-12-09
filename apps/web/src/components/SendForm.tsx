@@ -129,7 +129,7 @@ export function SendForm({ onSent }: Props) {
       <button
         type="submit"
         disabled={submitting}
-        className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-crimson py-3.5 font-mono text-xs font-semibold tracking-[0.18em] text-ink uppercase shadow-[0_10px_28px_rgba(158,27,50,0.3)] transition-all hover:bg-crimson-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-crimson py-3.5 font-mono text-xs font-semibold tracking-[0.18em] text-[#FFF9F6] uppercase shadow-[0_10px_28px_rgba(178,34,60,0.32)] transition-all hover:bg-crimson-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         <PaperPlaneTilt size={16} weight="light" />
         {submitting ? 'Sending' : 'Send whisper'}

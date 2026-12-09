@@ -14,7 +14,7 @@ const CAPTURE = {
   pixelRatio: 1,
   cacheBust: true,
   includeQueryParams: true,
-  backgroundColor: '#0E0A0B',
+  backgroundColor: '#181214',
   // html-to-image re-fetches every <img> to inline it as a data URL. Those
   // fetches have to be CORS, and a failure has to degrade to the placeholder
   // rather than reject the whole render and hand back an empty canvas.

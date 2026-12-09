@@ -9,8 +9,8 @@ const VARIANTS: Record<Variant, string> = {
   // Ivory text on crimson clears 6.9:1; the glow is the one accent the page
   // spends on its primary action.
   primary:
-    'bg-crimson text-ink shadow-[0_0_25px_rgba(158,27,50,0.35)] hover:bg-crimson-hover hover:shadow-[0_0_30px_rgba(158,27,50,0.45)]',
-  secondary: 'border border-line bg-transparent text-ink hover:border-accent hover:text-accent',
+    'bg-crimson text-[#FFF9F6] shadow-[0_10px_28px_rgba(178,34,60,0.32)] hover:bg-crimson-hover hover:shadow-[0_10px_28px_rgba(200,43,72,0.4)]',
+  secondary: 'border border-line bg-transparent text-ink hover:border-[#633C49] hover:text-accent',
   ghost: 'bg-transparent text-ink-soft hover:text-ink',
 };
 

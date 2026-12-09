@@ -176,7 +176,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
           }}
           placeholder="Search a song or an artist"
           aria-label="Search a song or an artist"
-          className="w-full rounded-xl border border-line bg-paper-alt py-2.5 pr-9 pl-9 text-sm text-ink transition-colors duration-200 placeholder:text-ink-soft focus:border-crimson focus:outline-none"
+          className="w-full rounded-xl border border-line bg-paper-alt py-2.5 pr-9 pl-9 text-sm text-ink transition-colors duration-200 placeholder:text-ink-faint focus:border-crimson focus:outline-none"
         />
         {loading ? (
           <SpinnerGap

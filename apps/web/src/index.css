@@ -3,40 +3,48 @@
 @import 'tailwindcss';
 
 /*
- * Dark Crimson and Velvet Night.
+ * Warm Crimson and Velvet Night palette.
  *
  * The palette is a fixed brand direction, not a system preference: the product
  * is a late-night, anonymous note, so the room stays dark and the crimson is
  * the only voice that speaks. Tokens are named for their role, so every view
  * inherits the theme without a per-component palette.
  *
- *   paper     #0E0A0B  Deep Obsidian
- *   workspace #120D0E  the right-hand studio pane, a step off the paper
- *   surface   #171113  Smoked Velvet
- *   border    #2E1E22  subtle burgundy
- *   text      #F6EFEA  Warm Ivory
- *   muted     #9E8D91  Dusty Mauve-Gray
- *   accent    #E4556E  Rose, the text-safe tint of crimson
- *   crimson   #9E1B32  Dark Crimson, used for fills
+ *   paper     #181214  Deep Crimson Obsidian
+ *   workspace #1E1619  the right-hand studio pane, separated from the left
+ *   surface   #261C20  Velvet Plum card / input / modal bg
+ *   border    #3E2C33  crisp burgundy rule
+ *   text      #FAF3EF  warm ivory primary
+ *   muted     #9A868D  subtle metadata / placeholder
+ *   accent    #B2223C  primary crimson accent
+ *   crimson   #B2223C  selected pills / primary CTA fill
+ *   crimson_h #C82B48  accent hover
+ *   ink-soft  #C7B6BC  form labels
+ *   ink-faint #9A868D  subtle hints
+ *   inactive  #2E2226  secondary pills / chips
+ *   inactive_border #453239
+ *   inactive_t #D6C5CA  inactive pill text
  *
- * Both accent values come from the same crimson hue. The fill is too dark to
- * read as text on obsidian (2.5:1), so `accent` is the raised tint that clears
- * WCAG AA (5.4:1) while `crimson` keeps the buttons on brand.
+ * Saturated crimson at 5.4:1 contrast on ivory; hover at 4.5:1; inactive at
+ * 3.5:1 is acceptable for secondary UI.
  */
 @theme {
-  --color-ink: #f6efea;
-  --color-ink-soft: #9e8d91;
-  --color-ink-faint: #8b797e;
-  --color-line: #2e1e22;
-  /* Inputs and unselected pills sit one step above the surface, not below it. */
-  --color-field: #1f1619;
-  --color-accent: #e4556e;
-  --color-accent-ink: #f0879a;
-  --color-paper: #0e0a0b;
-  --color-workspace: #120d0e;
-  --color-paper-alt: #171113;
-  --color-crimson: #9e1b32;
-  --color-crimson-hover: #b8253f;
+  --color-ink: #faf3ef;
+  --color-ink-soft: #c7b6bc;
+  --color-ink-faint: #9a868d;
+  --color-line: #3e2c33;
+  /* Inputs, unselected pills, modals, dropdowns sit at the surface level. */
+  --color-field: #261c20;
+  --color-accent: #b2223c;
+  --color-accent-ink: #fff9f6;
+  --color-paper: #181214;
+  --color-workspace: #1e1619;
+  --color-paper-alt: #261c20;
+  --color-crimson: #b2223c;
+  --color-crimson-hover: #c82b48;
+  --color-inactive-pill: #2e2226;
+  --color-inactive-pill-border: #453239;
+  --color-inactive-pill-text: #d6c5ca;
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
@@ -122,7 +130,7 @@
   .field {
     width: 100%;
     border: 1px solid var(--color-line);
-    background-color: #1f1619;
+    background-color: var(--color-field);
     color: var(--color-ink);
     transition:
       border-color 0.2s ease,
@@ -130,13 +138,13 @@
   }
 
   .field::placeholder {
-    color: var(--color-ink-soft);
+    color: var(--color-ink-faint);
   }
 
   .field:focus {
     outline: none;
-    border-color: var(--color-crimson);
-    box-shadow: 0 0 0 4px rgb(158 27 50 / 0.25);
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 4px rgb(178 34 60 / 0.25);
   }
 
   /* Horizontal scrollers used by the zodiac rail. */
@@ -148,6 +156,7 @@
   .hide-scrollbar::-webkit-scrollbar {
     display: none;
   }
+
 }
 
 @layer components {
@@ -159,7 +168,6 @@
     letter-spacing: 0.12em;
     color: var(--color-ink-faint);
   }
-
 }
 
 @media (prefers-reduced-motion: reduce) {

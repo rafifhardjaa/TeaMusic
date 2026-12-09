@@ -90,7 +90,7 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
           type="button"
           onClick={() => void copyLink()}
           className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-            copied ? 'bg-crimson text-ink' : 'border border-line bg-field text-ink hover:border-accent'
+            copied ? 'bg-crimson text-[#FFF9F6]' : 'border border-[#453239] bg-[#2E2226] text-[#D6C5CA] hover:border-[#633C49]'
           }`}
           aria-label="Copy share link"
         >

@@ -129,7 +129,7 @@ function WhisperCard({
       type="button"
       tabIndex={duplicate ? -1 : 0}
       onClick={() => onOpen(message)}
-      className="flex min-h-[148px] w-[250px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-line bg-paper-alt p-3.5 text-left transition-colors hover:border-crimson"
+      className="flex min-h-[148px] w-[250px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-line bg-paper-alt p-3.5 text-left transition-colors hover:border-[#633C49]"
     >
       <span className="block truncate font-mono text-[10px] tracking-wider text-ink-soft uppercase">
         To: {message.recipient}

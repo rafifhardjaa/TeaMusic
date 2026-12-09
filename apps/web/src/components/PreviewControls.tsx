@@ -55,7 +55,7 @@ export function VolumeControl() {
         value={Math.round(volume * 100)}
         onChange={(event) => setVolume(Number(event.target.value) / 100)}
         aria-label="Preview volume"
-        className="w-20 accent-[#9E1B32]"
+        className="w-20 accent-[#B2223C]"
       />
     </div>
   );
