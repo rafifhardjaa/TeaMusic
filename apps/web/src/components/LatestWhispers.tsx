@@ -16,8 +16,9 @@ const PER_ROW = 6;
  * The home band. Two rows drift in opposite directions so a long feed reads as
  * one continuous strip instead of a row you have to drag. Each row is a copy of
  * its own list twice over: the track slides exactly one copy, which is what
- * makes the loop seamless. The second copy is inert so keyboard and screen
- * reader users only meet each whisper once.
+ * makes the loop seamless. The second copy stays clickable, because it is the
+ * one on screen for half the loop, but is hidden from assistive tech and the
+ * tab order so each whisper is met once.
  */
 export function LatestWhispers({ onOpen }: Props) {
   const items = useMessagesStore((state) => state.items);
@@ -122,23 +123,32 @@ function CardList({
   return (
     <ul
       className="flex shrink-0 gap-5 pr-5"
-      {...(duplicate ? { inert: true, 'aria-hidden': true } : {})}
+      {...(duplicate ? { 'aria-hidden': true } : {})}
     >
       {items.map((message, index) => (
         <li key={`${message.id}-${index}`} className="shrink-0">
-          <WhisperCard message={message} onOpen={onOpen} />
+          <WhisperCard message={message} onOpen={onOpen} duplicate={duplicate} />
         </li>
       ))}
     </ul>
   );
 }
 
-function WhisperCard({ message, onOpen }: { message: Message; onOpen: (message: Message) => void }) {
+function WhisperCard({
+  message,
+  onOpen,
+  duplicate = false,
+}: {
+  message: Message;
+  onOpen: (message: Message) => void;
+  duplicate?: boolean;
+}) {
   return (
     <button
       type="button"
+      tabIndex={duplicate ? -1 : 0}
       onClick={() => onOpen(message)}
-      className="flex min-h-[232px] w-[320px] shrink-0 cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-line bg-paper-alt p-5 text-left transition-colors hover:border-crimson"
+      className="pointer-events-auto flex min-h-[232px] w-[320px] shrink-0 cursor-pointer flex-col justify-between gap-4 rounded-2xl border border-line bg-paper-alt p-5 text-left transition-colors hover:border-crimson"
     >
       <span className="inline-flex w-fit items-center rounded-full border border-line bg-field px-3 py-1 font-mono text-[11px] text-ink-soft">
         To: {message.recipient}

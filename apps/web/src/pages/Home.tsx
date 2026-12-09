@@ -118,7 +118,7 @@ export function Home() {
           <h1 className="font-serif text-5xl font-bold tracking-tight text-ink md:text-7xl lg:col-span-8">
             Say <i>Te Amo</i> With <span className="text-accent-ink italic">a track.</span>
           </h1>
-          <p className="text-lg leading-relaxed text-ink-soft md:text-xl lg:col-span-4">
+          <p className="font-sans text-sm leading-relaxed text-[#B5A4A8] lg:col-span-4">
             Combine your mood and their zodiac to curate the perfect musical message, then send it
             anonymously. It lands in Latest Whispers below.
           </p>

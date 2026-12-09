@@ -64,7 +64,7 @@ const keepNode = (node: unknown): boolean =>
 const EXPORT_FACES = [
   '700 120px "Playfair Display"',
   'italic 700 52px "Playfair Display"',
-  '400 80px "Kalam"',
+  '500 80px "Caveat"',
   '400 24px "JetBrains Mono"',
 ];
 

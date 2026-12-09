@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
-import { MetaLabel } from './Card';
 
 const CONTROL = 'field rounded-xl p-4 text-base';
 
@@ -17,7 +16,7 @@ function FieldShell({ label, hint, error, counter, children }: FieldShellProps) 
   return (
     <label htmlFor={id} className="block">
       <span className="mb-3 flex items-baseline justify-between gap-3">
-        <MetaLabel>{label}</MetaLabel>
+        <span className="field-label">{label}</span>
         {counter ? <span className="font-mono text-[10px] text-ink-faint">{counter}</span> : null}
       </span>
       {children(id)}

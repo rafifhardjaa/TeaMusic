@@ -119,7 +119,7 @@ export function SendForm({ onSent }: Props) {
 
       <div>
         <div className="mb-3 flex items-baseline justify-between gap-3">
-          <MetaLabel>The track</MetaLabel>
+          <span className="field-label">The track</span>
           {errors.track ? (
             <span className="font-mono text-[10px] tracking-widest text-accent-ink uppercase">{errors.track}</span>
           ) : null}
@@ -131,7 +131,7 @@ export function SendForm({ onSent }: Props) {
 
       <Button type="submit" size="lg" disabled={submitting} className="w-full">
         {submitting ? 'Sending' : 'Send it anonymously'}
-        <ArrowRight size={16} weight="light" />
+        <ArrowRight size={16} weight="bold" />
       </Button>
 
       <p className="flex items-start gap-2 text-xs text-ink-soft">

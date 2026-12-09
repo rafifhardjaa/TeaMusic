@@ -136,13 +136,7 @@ export function PreviewCard() {
                   'repeating-radial-gradient(circle at center, rgba(255,255,255,0.05) 0 1px, transparent 1px 3px)',
               }}
             />
-            <div
-              className="absolute inset-0 rounded-full"
-              style={{
-                background:
-                  'conic-gradient(from 0deg, transparent 0deg, rgba(255,255,255,0.1) 40deg, transparent 100deg)',
-              }}
-            />
+            <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0%,rgba(255,255,255,0.08)_25%,transparent_50%,rgba(255,255,255,0.06)_75%,transparent_100%)]" />
             <div
               ref={coverRef}
               className="absolute top-1/2 left-1/2 h-14 w-14 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-full border-2 border-[#0E0A0B]"
@@ -161,7 +155,15 @@ export function PreviewCard() {
           </MetaLabel>
 
           <p className="mt-3 max-w-sm px-1 font-handwriting text-2xl leading-relaxed text-ink sm:text-3xl">
-            {message.trim() || 'Write a message to see it here...'}
+            {message.trim() ? (
+              <>
+                <span className="font-serif text-[#C83E53]">“</span>
+                {message}
+                <span className="font-serif text-[#C83E53]">”</span>
+              </>
+            ) : (
+              'Write a message to see it here...'
+            )}
           </p>
         </div>
 
