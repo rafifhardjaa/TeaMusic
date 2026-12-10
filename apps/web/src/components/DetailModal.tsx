@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowCounterClockwise,
@@ -18,7 +18,7 @@ import { timeAgo } from '../lib/format';
 import { applyPageSeo, messageSeo, routeSeo } from '../lib/seo';
 import { startVibeBack } from '../lib/vibeBack';
 import { useLatestRequest } from '../lib/useLatestRequest';
-import { activeIndexAt, parseLyrics, type LyricLine } from '../lib/lyrics';
+import { parseLyrics, type LyricLine } from '../lib/lyrics';
 import { useAudioStore } from '../store/audio';
 import type { Message } from '../lib/types';
 import { StoryCard } from './StoryCard';
@@ -257,17 +257,30 @@ function NowPlayingCard({
   const tint = useCoverColor(message.coverUrl);
   const background = tint ? darkenCover(tint) : FALLBACK_BG;
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const scrolled = useRef(false);
-  const [clock, setClock] = useState<{ position: number; duration: number; paused: boolean } | null>(
-    null,
-  );
-  const [picked, setPicked] = useState<number | null>(null);
+  const lyricsContainerRef = useRef<HTMLDivElement>(null);
+  const activeLineRef = useRef<HTMLButtonElement>(null);
+  // The anchor is only read after a playback_update seeds it, so a zero start
+  // keeps Date.now out of render and stays stable across StrictMode passes.
+  const syncAnchorRef = useRef({ basePositionMs: 0, wallTimeMs: 0 });
+  const [positionMs, setPositionMs] = useState(0);
+  const [isPaused, setIsPaused] = useState(true);
+  const [manualLineIndex, setManualLineIndex] = useState<number | null>(null);
+  const [hasPlayback, setHasPlayback] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
-  // The embed posts its clock on this channel. Origin is the trust boundary;
-  // the payload arrives either bare or nested, and sometimes as a JSON string.
+  const hasSyncedLyrics = lines.some((line) => line.timeMs !== null);
+  const sendPlay = useCallback(() => {
+    frameRef.current?.contentWindow?.postMessage(
+      { command: 'play' },
+      'https://open.spotify.com',
+    );
+  }, []);
+
+  // Spotify posts readiness and its clock on this channel. Origin is the trust
+  // boundary; the payload arrives either bare or nested, and sometimes as JSON.
   useEffect(() => {
+    if (!canEmbed) return;
+
     const onMessage = (event: MessageEvent) => {
       if (event.origin !== 'https://open.spotify.com') return;
 
@@ -282,57 +295,62 @@ function NowPlayingCard({
       type PlaybackPayload = {
         type?: unknown;
         position?: unknown;
-        duration?: unknown;
         isPaused?: unknown;
       };
       const data = raw as { type?: unknown; payload?: PlaybackPayload } | null;
       const payload: PlaybackPayload | null = data?.payload ?? (data as PlaybackPayload | null);
-      if (data?.type !== 'playback_update' && payload?.type !== 'playback_update') return;
+      const type = data?.type ?? payload?.type;
+
+      if (type === 'ready') {
+        sendPlay();
+        return;
+      }
+      if (type !== 'playback_update') return;
       if (typeof payload?.position !== 'number') return;
 
-      // A fresh position from the player retakes the highlight from any tap.
-      setPicked(null);
-      setClock({
-        position: payload.position,
-        duration: typeof payload.duration === 'number' ? payload.duration : 0,
-        paused: typeof payload.isPaused === 'boolean' ? payload.isPaused : Boolean(payload.isPaused),
-      });
+      // A fresh position re-anchors the clock and retakes any tapped line.
+      syncAnchorRef.current = { basePositionMs: payload.position, wallTimeMs: Date.now() };
+      setPositionMs(payload.position);
+      setIsPaused(
+        typeof payload.isPaused === 'boolean' ? payload.isPaused : Boolean(payload.isPaused),
+      );
+      setManualLineIndex(null);
+      setHasPlayback(true);
     };
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [canEmbed, message.id]);
+  }, [canEmbed, message.id, sendPlay]);
 
-  // A tap wins over the clock; pausing hands control back to playback.
-  const clockIndex = clock ? activeIndexAt(lines, clock.position, clock.duration) : -1;
-  const activeLine = picked ?? (clockIndex >= 0 ? clockIndex : 0);
-  const paused = clock?.paused ?? true;
-  const timed = lines.some((line) => line.timeMs !== null);
+  // The last line due at the wall-clock position, defaulting to the first.
+  let syncedActiveIndex = 0;
+  for (let i = 0; i < lines.length; i += 1) {
+    const at = lines[i]?.timeMs;
+    if (at !== null && at !== undefined && at <= positionMs) syncedActiveIndex = i;
+  }
+  const activeLine = manualLineIndex ?? syncedActiveIndex;
 
-  // Spotify throttles its playback_postMessages, so between them the clock
-  // it last reported is advanced locally. The next message re-anchors it.
+  // Spotify throttles playback_postMessages, so between them the anchor is
+  // advanced by wall-clock time. A new message re-anchors it, which keeps the
+  // highlight drift-free without accumulating timer error.
   useEffect(() => {
-    if (paused || !timed) return;
+    if (isPaused || !hasSyncedLyrics) return;
     const timer = setInterval(() => {
-      setClock((prev) => (prev ? { ...prev, position: prev.position + 200 } : prev));
-    }, 200);
+      const { basePositionMs, wallTimeMs } = syncAnchorRef.current;
+      setPositionMs(basePositionMs + (Date.now() - wallTimeMs));
+    }, 100);
     return () => clearInterval(timer);
-  }, [paused, timed]);
+  }, [isPaused, hasSyncedLyrics]);
 
-  // The first pass is the mount, where line 0 is already in place; following it
-  // would scroll the dialog for no reason. Only playback drives the scroll:
-  // a tap while paused highlights without moving the list.
+  // Scroll only the lyrics container so the surrounding modal never shifts.
   useEffect(() => {
-    if (!scrolled.current) {
-      scrolled.current = true;
-      return;
-    }
-    if (paused || !timed) return;
-    const node = listRef.current?.children[activeLine];
-    if (node instanceof HTMLElement) {
-      node.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
-  }, [activeLine, paused, timed]);
+    const container = lyricsContainerRef.current;
+    const activeEl = activeLineRef.current;
+    if (!container || !activeEl || isPaused || !hasSyncedLyrics) return;
+    const targetScrollTop =
+      activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
+    container.scrollTo({ top: Math.max(0, targetScrollTop), behavior: 'smooth' });
+  }, [activeLine, isPaused, hasSyncedLyrics]);
 
   return (
     <div
@@ -343,12 +361,13 @@ function NowPlayingCard({
         <iframe
           ref={frameRef}
           title="Spotify player"
-          src={`https://open.spotify.com/embed/track/${message.trackId}?utm_source=generator&theme=0`}
+          src={`https://open.spotify.com/embed/track/${encodeURIComponent(message.trackId)}?utm_source=generator&autoplay=1&theme=0`}
           width="100%"
           height={80}
           className="block border-0"
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
           loading="lazy"
+          onLoad={sendPlay}
         />
       ) : (
         // A legacy iTunes id has no Spotify embed, so its identity and clip stay.
@@ -371,7 +390,7 @@ function NowPlayingCard({
               Lyrics
             </span>
 
-            {paused ? (
+            {isPaused ? (
               <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/60 normal-case">
                 <PlayCircle
                   size={13}
@@ -379,10 +398,14 @@ function NowPlayingCard({
                   className="shrink-0 animate-pulse text-white/75"
                 />
                 <span className="truncate">
-                  {timed ? 'Tap play above to sync lyrics' : 'Tap play above to listen'}
+                  {hasSyncedLyrics
+                    ? hasPlayback
+                      ? 'Tap play above to sync lyrics'
+                      : 'Starting playback...'
+                    : 'Tap play above to listen'}
                 </span>
               </span>
-            ) : timed ? (
+            ) : hasSyncedLyrics ? (
               <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/70 normal-case">
                 <Waveform size={13} className="text-white/80" />
                 Synced
@@ -405,7 +428,7 @@ function NowPlayingCard({
           </div>
 
           <div
-            ref={listRef}
+            ref={lyricsContainerRef}
             className={`hide-scrollbar space-y-2 overflow-y-auto pr-1 ${
               expanded ? 'max-h-72' : 'max-h-[240px]'
             }`}
@@ -416,13 +439,12 @@ function NowPlayingCard({
                 <button
                   key={index}
                   type="button"
-                  onClick={() => {
-                    setPicked(index);
-                  }}
-                  className={`block w-full cursor-pointer text-left font-sans text-base leading-snug tracking-tight transition-all duration-200 sm:text-lg ${
+                  ref={active ? activeLineRef : undefined}
+                  onClick={() => setManualLineIndex(index)}
+                  className={`block w-full cursor-pointer text-left font-sans text-base leading-snug tracking-tight transition-colors duration-200 sm:text-lg ${
                     active
                       ? 'origin-left scale-[1.01] font-semibold text-white'
-                      : 'text-white/50 hover:text-white/80'
+                      : 'text-white/55 hover:text-white/85'
                   }`}
                 >
                   {line.text}

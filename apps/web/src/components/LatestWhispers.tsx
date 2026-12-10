@@ -20,7 +20,7 @@ const PER_ROW = 6;
  * screen for half the loop, but is hidden from assistive tech and the tab order
  * so each whisper is met once.
  */
-export function LatestWhispers({ onOpen }: Props) {
+export const LatestWhispers = memo(function LatestWhispers({ onOpen }: Props) {
   const items = useMessagesStore((state) => state.items);
   const status = useMessagesStore((state) => state.status);
   const error = useMessagesStore((state) => state.error);
@@ -76,7 +76,7 @@ export function LatestWhispers({ onOpen }: Props) {
           />
 
           <div
-            className="flex w-max group-hover/marquee:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-safe:animate-[whisper-marquee_56s_linear_infinite]"
+            className="flex w-max will-change-transform [backface-visibility:hidden] group-hover/marquee:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-safe:animate-[whisper-marquee_28s_linear_infinite]"
             style={paused ? { animationPlayState: 'paused' } : undefined}
           >
             <CardList items={row} onOpen={onOpen} />
@@ -96,7 +96,7 @@ export function LatestWhispers({ onOpen }: Props) {
       ) : null}
     </section>
   );
-}
+});
 
 /** Memoised: pausing the strip re-renders the row, not its twelve cards. */
 const CardList = memo(function CardList({
@@ -133,7 +133,7 @@ const WhisperCard = memo(function WhisperCard({
       type="button"
       tabIndex={duplicate ? -1 : 0}
       onClick={() => onOpen(message)}
-      className="flex min-h-[148px] w-[250px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-white/90 bg-white/70 p-3.5 text-left shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-lg transition-colors hover:border-[#9E1B32]/50"
+      className="flex min-h-[148px] w-[300px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-[#E4DDD9] bg-white/90 p-3.5 text-left shadow-[0_6px_20px_rgba(28,25,26,0.05)] transition-colors hover:border-[#9E1B32]/50 sm:w-[320px]"
     >
       <span className="block truncate font-mono text-[10px] tracking-wider text-ink-soft uppercase">
         To: {message.recipient}
@@ -163,7 +163,7 @@ function RowSkeleton() {
         <div
           key={slot}
           aria-hidden
-          className="h-[148px] w-[250px] shrink-0 rounded-xl border border-line bg-paper-alt"
+          className="h-[148px] w-[300px] shrink-0 rounded-xl border border-line bg-paper-alt sm:w-[320px]"
         />
       ))}
     </div>
