@@ -302,7 +302,6 @@ function NowPlayingCard({
 }) {
   const tint = useCoverColor(message.coverUrl);
   const background = tint ? darkenCover(tint) : FALLBACK_BG;
-  const frameRef = useRef<HTMLIFrameElement>(null);
   const lyricsContainerRef = useRef<HTMLDivElement>(null);
   const activeLineRef = useRef<HTMLButtonElement>(null);
   // Spotify throttles its clock, so each reported position becomes a wall-clock
@@ -317,12 +316,6 @@ function NowPlayingCard({
   const [expanded, setExpanded] = useState(false);
 
   const hasSyncedLyrics = lines.some((line) => line.timeMs !== null);
-  const sendPlay = useCallback(() => {
-    frameRef.current?.contentWindow?.postMessage(
-      { command: 'play' },
-      'https://open.spotify.com',
-    );
-  }, []);
 
   // Spotify posts readiness and its clock on this channel. Origin is the trust
   // boundary; the payload arrives either bare or nested, and sometimes as JSON.
@@ -350,10 +343,6 @@ function NowPlayingCard({
       const payload: PlaybackPayload | null = data?.payload ?? (data as PlaybackPayload | null);
       const type = data?.type ?? payload?.type;
 
-      if (type === 'ready') {
-        sendPlay();
-        return;
-      }
       if (type !== 'playback_update') return;
 
       setIsPaused(Boolean(payload?.isPaused));
@@ -378,7 +367,7 @@ function NowPlayingCard({
 
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
-  }, [canEmbed, message.id, sendPlay]);
+  }, [canEmbed, message.id]);
 
   // A manual offset lets a tap lock the list to the line that is actually
   // audible, which matters when a 30 second preview starts mid-song.
@@ -439,15 +428,13 @@ function NowPlayingCard({
     >
       {canEmbed ? (
         <iframe
-          ref={frameRef}
           title="Spotify player"
-          src={`https://open.spotify.com/embed/track/${encodeURIComponent(message.trackId)}?utm_source=generator&autoplay=1&theme=0`}
+          src={`https://open.spotify.com/embed/track/${encodeURIComponent(message.trackId)}?utm_source=generator&theme=0`}
           width="100%"
           height={80}
           className="block border-0"
           allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
           loading="lazy"
-          onLoad={sendPlay}
         />
       ) : (
         // A legacy iTunes id has no Spotify embed, so its identity and clip stay.
