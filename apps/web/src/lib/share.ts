@@ -2,7 +2,7 @@ import type { Message } from './types';
 import { snippet } from './format';
 import { isAbortError } from './useLatestRequest';
 
-const FILENAME_STEM = 'vibe-lab-story';
+const FILENAME_STEM = 'teamusic-story';
 
 /** 1x1 transparent GIF. A dead cover leaves a gap instead of killing the render. */
 const BLANK_IMAGE =
@@ -14,7 +14,7 @@ const CAPTURE = {
   pixelRatio: 1,
   cacheBust: true,
   includeQueryParams: true,
-  backgroundColor: '#181214',
+  backgroundColor: '#F7F5F2',
   // html-to-image re-fetches every <img> to inline it as a data URL. Those
   // fetches have to be CORS, and a failure has to degrade to the placeholder
   // rather than reject the whole render and hand back an empty canvas.
@@ -181,7 +181,8 @@ export async function shareStoryImage(
       if (navigator.canShare({ files: [file] })) {
         await navigator.share({
           files: [file],
-          title: `A song for ${message.recipient}`,
+          title: 'TeaMusic Story',
+          text: `${message.trackName} - ${message.artistName}`,
         });
         return 'shared';
       }

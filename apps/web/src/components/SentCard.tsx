@@ -130,7 +130,7 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
         aria-hidden="true"
         className="pointer-events-none fixed top-0 left-0 -z-50 h-0 w-0 overflow-hidden opacity-0"
       >
-        <StoryCard message={message} shareUrl={shareUrl} ref={storyRef} />
+        <StoryCard message={message} ref={storyRef} />
       </div>
     </div>
   );

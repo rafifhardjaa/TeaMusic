@@ -1,6 +1,6 @@
 import { memo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { DownloadSimple, MagicWand, ShareNetwork } from '@phosphor-icons/react';
+import { DownloadSimple, InstagramLogo, MagicWand } from '@phosphor-icons/react';
 import { searchTracks } from '../lib/api';
 import { MOOD_META, ZODIAC_META, mixQuery } from '../lib/constants';
 import { downloadStoryImage, shareStoryImage } from '../lib/share';
@@ -111,7 +111,8 @@ export function PreviewCard() {
     try {
       const result = await shareStoryImage(storyRef.current, draft);
       if (result === 'failed') showToast('Could not share the story card');
-      else if (result === 'downloaded') showToast('Story card saved');
+      else if (result === 'downloaded')
+        showToast('Story card saved — upload to Instagram Story and add the song sticker');
     } finally {
       setExporting(false);
     }
@@ -200,8 +201,8 @@ export function PreviewCard() {
           disabled={exporting}
           className="flex items-center gap-2 rounded-xl border border-[#E4DDD9] bg-white/75 px-4 py-2 text-xs font-medium text-[#1C191A] shadow-sm backdrop-blur-md transition-colors hover:border-[#9E1B32]/40 hover:bg-white disabled:opacity-50"
         >
-          <ShareNetwork size={15} weight="light" />
-          Share
+          <InstagramLogo size={15} weight="light" />
+          Share to Story
         </button>
       </div>
 

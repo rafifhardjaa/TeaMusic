@@ -7,18 +7,6 @@ interface Display {
   icon: string;
 }
 
-/**
- * House palette, used by the export card and any surface with no accent.
- * Mirrors the Dark Crimson and Velvet Night tokens: obsidian paper, ivory ink.
- */
-export const FALLBACK_PALETTE = {
-  primary: '#9E1B32',
-  secondary: '#B8253F',
-  accent: '#E4556E',
-  ink: '#F6EFEA',
-  paper: '#0E0A0B',
-} as const;
-
 export const ZODIAC_META: Record<ZodiacSign, Display> = {
   aries: { label: 'Aries', blurb: 'First. Always first.', icon: 'Fire' },
   taurus: { label: 'Taurus', blurb: 'Slow to move, harder to move.', icon: 'Plant' },

@@ -5,11 +5,12 @@ import {
   ArrowsInSimple,
   ArrowsOutSimple,
   DownloadSimple,
+  InstagramLogo,
   PlayCircle,
   ShareNetwork,
   Waveform,
 } from '@phosphor-icons/react';
-import { downloadStoryCard, shareMessage } from '../lib/share';
+import { downloadStoryCard, shareMessage, shareStoryImage } from '../lib/share';
 import { useCoverColor } from '../lib/coverColor';
 import { useToast } from '../store/toast';
 import { MOOD_META, ZODIAC_META } from '../lib/constants';
@@ -43,7 +44,7 @@ interface Props {
 
 export function DetailModal({ message, onClose }: Props) {
   const navigate = useNavigate();
-  const [busy, setBusy] = useState<'download' | null>(null);
+  const [busy, setBusy] = useState<'download' | 'share' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const storyRef = useRef<HTMLDivElement>(null);
   const stop = useAudioStore((state) => state.stop);
@@ -144,6 +145,22 @@ export function DetailModal({ message, onClose }: Props) {
     }
   }
 
+  async function handleShareStory() {
+    if (!message || !storyRef.current) return;
+    setBusy('share');
+    setFeedback(null);
+    try {
+      const result = await shareStoryImage(storyRef.current, message);
+      if (result === 'downloaded') {
+        showToast('Story card saved — upload to Instagram Story and add the song sticker');
+      } else if (result === 'failed') {
+        setFeedback('Could not share the image');
+      }
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const canEmbed = message ? SPOTIFY_TRACK_ID.test(message.trackId) : false;
 
   return (
@@ -188,6 +205,10 @@ export function DetailModal({ message, onClose }: Props) {
               <ShareNetwork size={15} weight="light" />
               Share
             </Button>
+            <Button variant="secondary" onClick={() => void handleShareStory()} disabled={busy !== null}>
+              <InstagramLogo size={15} weight="light" />
+              {busy === 'share' ? 'Preparing' : 'Share to Story'}
+            </Button>
             <Button variant="secondary" onClick={() => void handleDownload()} disabled={busy !== null}>
               <DownloadSimple size={15} weight="light" />
               {busy === 'download' ? 'Rendering' : 'Download image'}
@@ -205,7 +226,7 @@ export function DetailModal({ message, onClose }: Props) {
             aria-hidden="true"
             className="pointer-events-none fixed top-0 left-0 -z-50 h-0 w-0 overflow-hidden opacity-0"
           >
-            <StoryCard key={message.id} ref={storyRef} message={message} shareUrl={shareUrl} />
+            <StoryCard key={message.id} ref={storyRef} message={message} />
           </div>
         </div>
       ) : null}
