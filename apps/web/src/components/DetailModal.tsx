@@ -527,8 +527,17 @@ function NowPlayingCard({
     const container = lyricsContainerRef.current;
     const activeEl = activeLineRef.current;
     if (!container || !activeEl || isPaused || !hasSyncedLyrics) return;
+    // `offsetTop` is measured from the positioned dialog shell, so the player
+    // and headings above the list inflate it. The line's distance inside the
+    // scroll box has to come from the two rects instead, or every highlight
+    // scrolls past the centre and drops the active line off the top.
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
     const targetScrollTop =
-      activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
+      container.scrollTop +
+      activeRect.top -
+      containerRect.top -
+      (container.clientHeight - activeRect.height) / 2;
     container.scrollTo({ top: Math.max(0, targetScrollTop), behavior: 'smooth' });
   }, [activeLine, isPaused, hasSyncedLyrics]);
 
