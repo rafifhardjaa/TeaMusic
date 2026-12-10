@@ -422,7 +422,7 @@ function NowPlayingCard({
         api.createController(
           target,
           {
-            url: `https://open.spotify.com/embed/track/${encodeURIComponent(message.trackId)}?utm_source=generator&theme=0`,
+            url: `https://open.spotify.com/track/${encodeURIComponent(message.trackId)}?theme=0`,
             width: '100%',
             height: 80,
           },
