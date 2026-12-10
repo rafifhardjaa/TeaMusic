@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from 'react';
 
-const INPUT = 'field rounded-xl px-4 py-2.5 text-sm';
+const INPUT = 'field rounded-xl px-4 py-2.5 text-base md:text-sm';
 const TEXTAREA = 'field resize-none rounded-xl px-4 py-3 font-handwriting text-xl placeholder:font-sans';
 
 interface FieldShellProps {

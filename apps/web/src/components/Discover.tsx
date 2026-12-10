@@ -70,7 +70,7 @@ export function VibeOfTheDay({ onUse }: { onUse: () => void }) {
       <button
         type="button"
         onClick={useThis}
-        className="relative mt-5 inline-flex items-center gap-2 rounded-full bg-crimson px-5 py-2 text-sm font-semibold text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)] transition-colors hover:bg-crimson-hover sm:mt-6 sm:py-2.5"
+        className="relative mt-5 inline-flex min-h-10 items-center gap-2 rounded-full bg-crimson px-5 py-2 text-sm font-semibold text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)] transition-colors hover:bg-crimson-hover sm:mt-6 sm:py-2.5"
       >
         <MaskHappy size={15} weight="light" />
         Start with this vibe

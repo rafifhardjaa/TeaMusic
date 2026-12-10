@@ -4,9 +4,12 @@ import {
   ArrowCounterClockwise,
   ArrowsInSimple,
   ArrowsOutSimple,
+  Crosshair,
   DownloadSimple,
   InstagramLogo,
+  Minus,
   PlayCircle,
+  Plus,
   ShareNetwork,
   Waveform,
 } from '@phosphor-icons/react';
@@ -91,12 +94,44 @@ export function DetailModal({ message, onClose }: Props) {
 
     const req = lyricsFetcher.begin();
     const key = lyricsKey;
-    const params = new URLSearchParams({ track_name: trackName, artist_name: artistName });
+    // iTunes titles carry "(feat. …)", "[Remix]" and "- Remastered" tails that
+    // LRCLIB's exact lookup does not match, so the query uses the bare title.
+    const cleanTitle =
+      trackName
+        .replace(/\s*[([].*?[)\]]/g, '')
+        .replace(/\s+-\s+.*$/, '')
+        .trim() || trackName;
+    const params = new URLSearchParams({ track_name: cleanTitle, artist_name: artistName });
+
+    type LyricsPayload = { syncedLyrics?: unknown; plainLyrics?: unknown } | null;
+    const searchFallback = async (miss: LyricsPayload): Promise<LyricsPayload> => {
+      const response = await fetch(`https://lrclib.net/api/search?${params}`, {
+        signal: req.signal,
+      });
+      if (!response.ok) return miss;
+      const list: unknown = await response.json();
+      if (!Array.isArray(list)) return miss;
+      const match = list.find(
+        (item): item is { syncedLyrics: string } =>
+          typeof item?.syncedLyrics === 'string' && item.syncedLyrics.trim().length > 0,
+      );
+      return match ?? miss;
+    };
 
     fetch(`https://lrclib.net/api/get?${params}`, { signal: req.signal })
-      .then((response) => (response.ok ? response.json() : null))
-      .then((data: { syncedLyrics?: unknown; plainLyrics?: unknown } | null) => {
-        if (req.stale()) return;
+      .then(async (response) => {
+        const data: LyricsPayload = response.ok ? await response.json() : null;
+        const synced = typeof data?.syncedLyrics === 'string' && data.syncedLyrics.trim();
+        return synced ? data : await searchFallback(data);
+      })
+      .catch((error: unknown) => {
+        if (req.stale() || (error instanceof DOMException && error.name === 'AbortError')) {
+          return null;
+        }
+        return searchFallback(null);
+      })
+      .then((data) => {
+        if (!data || req.stale()) return;
         const lines = parseLyrics(data);
         if (lines.length) setLyrics({ key, lines });
       })
@@ -259,12 +294,17 @@ function NowPlayingCard({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const lyricsContainerRef = useRef<HTMLDivElement>(null);
   const activeLineRef = useRef<HTMLButtonElement>(null);
-  // The anchor is only read after a playback_update seeds it, so a zero start
-  // keeps Date.now out of render and stays stable across StrictMode passes.
+  // Mobile embeds post an isPaused:false update before audio buffering ends, so
+  // the clock only starts once a real position proves playback is underway.
+  const hasConfirmedAudioStartRef = useRef(false);
+  // Seeded on the first confirmed position; a zero start keeps Date.now out of
+  // render and stays stable across StrictMode passes.
   const syncAnchorRef = useRef({ basePositionMs: 0, wallTimeMs: 0 });
   const [positionMs, setPositionMs] = useState(0);
   const [isPaused, setIsPaused] = useState(true);
   const [manualLineIndex, setManualLineIndex] = useState<number | null>(null);
+  const [manualOffsetMs, setManualOffsetMs] = useState(0);
+  const [isPreviewClip, setIsPreviewClip] = useState(false);
   const [hasPlayback, setHasPlayback] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
@@ -295,6 +335,7 @@ function NowPlayingCard({
       type PlaybackPayload = {
         type?: unknown;
         position?: unknown;
+        duration?: unknown;
         isPaused?: unknown;
       };
       const data = raw as { type?: unknown; payload?: PlaybackPayload } | null;
@@ -306,14 +347,25 @@ function NowPlayingCard({
         return;
       }
       if (type !== 'playback_update') return;
+
+      setIsPaused(
+        typeof payload?.isPaused === 'boolean' ? payload.isPaused : Boolean(payload?.isPaused),
+      );
+      if (typeof payload?.duration === 'number') {
+        setIsPreviewClip(payload.duration > 0 && payload.duration <= 31_000);
+      }
       if (typeof payload?.position !== 'number') return;
 
-      // A fresh position re-anchors the clock and retakes any tapped line.
-      syncAnchorRef.current = { basePositionMs: payload.position, wallTimeMs: Date.now() };
-      setPositionMs(payload.position);
-      setIsPaused(
-        typeof payload.isPaused === 'boolean' ? payload.isPaused : Boolean(payload.isPaused),
-      );
+      // The first few seconds of a mobile autoplay can be reported at 0:00
+      // while the buffer fills, so the anchor waits for progress. A later 0 is
+      // a genuine replay or seek and re-locks the clock at the start.
+      if (payload.position > 0) {
+        hasConfirmedAudioStartRef.current = true;
+      }
+      if (hasConfirmedAudioStartRef.current) {
+        syncAnchorRef.current = { basePositionMs: payload.position, wallTimeMs: Date.now() };
+        setPositionMs(payload.position);
+      }
       setManualLineIndex(null);
       setHasPlayback(true);
     };
@@ -322,25 +374,45 @@ function NowPlayingCard({
     return () => window.removeEventListener('message', onMessage);
   }, [canEmbed, message.id, sendPlay]);
 
-  // The last line due at the wall-clock position, defaulting to the first.
+  // A manual offset lets a tap lock the list to the line that is actually
+  // audible, which matters when a 30 second preview starts mid-song.
+  const effectivePositionMs = Math.max(0, positionMs + manualOffsetMs);
+
+  // The last line due at the effective position, defaulting to the first.
   let syncedActiveIndex = 0;
   for (let i = 0; i < lines.length; i += 1) {
     const at = lines[i]?.timeMs;
-    if (at !== null && at !== undefined && at <= positionMs) syncedActiveIndex = i;
+    if (at !== null && at !== undefined && at <= effectivePositionMs) syncedActiveIndex = i;
   }
   const activeLine = manualLineIndex ?? syncedActiveIndex;
+
+  const readAnchor = useCallback(() => {
+    const { basePositionMs, wallTimeMs } = syncAnchorRef.current;
+    setPositionMs(Math.max(0, basePositionMs + (Date.now() - wallTimeMs)));
+  }, []);
 
   // Spotify throttles playback_postMessages, so between them the anchor is
   // advanced by wall-clock time. A new message re-anchors it, which keeps the
   // highlight drift-free without accumulating timer error.
   useEffect(() => {
-    if (isPaused || !hasSyncedLyrics) return;
+    if (isPaused || !hasPlayback || !hasSyncedLyrics) return;
     const timer = setInterval(() => {
-      const { basePositionMs, wallTimeMs } = syncAnchorRef.current;
-      setPositionMs(basePositionMs + (Date.now() - wallTimeMs));
+      if (hasConfirmedAudioStartRef.current) readAnchor();
     }, 100);
     return () => clearInterval(timer);
-  }, [isPaused, hasSyncedLyrics]);
+  }, [hasPlayback, hasSyncedLyrics, isPaused, readAnchor]);
+
+  // Mobile browsers throttle timers in a backgrounded tab, so the clock is
+  // re-read from the anchor the moment the page comes back to the foreground.
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && hasConfirmedAudioStartRef.current) {
+        readAnchor();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [readAnchor]);
 
   // Scroll only the lyrics container so the surrounding modal never shifts.
   useEffect(() => {
@@ -385,39 +457,73 @@ function NowPlayingCard({
 
       {lines.length ? (
         <div className="border-t border-white/10 px-5 pt-3.5 pb-4">
-          <div className="mb-2.5 flex items-center justify-between gap-2">
+          <div className="mb-2.5 flex items-center gap-2">
             <span className="shrink-0 text-[11px] font-bold tracking-wider text-white/75 uppercase">
               Lyrics
             </span>
 
-            {isPaused ? (
-              <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/60 normal-case">
-                <PlayCircle
-                  size={13}
-                  weight="fill"
-                  className="shrink-0 animate-pulse text-white/75"
-                />
-                <span className="truncate">
-                  {hasSyncedLyrics
-                    ? hasPlayback
-                      ? 'Tap play above to sync lyrics'
-                      : 'Starting playback...'
-                    : 'Tap play above to listen'}
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setManualOffsetMs((value) => value - 500)}
+                aria-label="Shift lyrics half a second earlier"
+                title="Shift lyrics half a second earlier"
+                className="flex h-10 items-center gap-0.5 rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
+              >
+                <Minus size={11} weight="bold" />
+                0.5s
+              </button>
+              <button
+                type="button"
+                onClick={() => setManualOffsetMs((value) => value + 500)}
+                aria-label="Shift lyrics half a second later"
+                title="Shift lyrics half a second later"
+                className="flex h-10 items-center gap-0.5 rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
+              >
+                <Plus size={11} weight="bold" />
+                0.5s
+              </button>
+              {manualOffsetMs !== 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setManualOffsetMs(0)}
+                  className="flex h-10 items-center rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
+                >
+                  Reset
+                </button>
+              ) : null}
+            </div>
+
+            <div className="flex min-w-0 flex-1 justify-end">
+              {isPaused ? (
+                <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/60 normal-case">
+                  <PlayCircle
+                    size={13}
+                    weight="fill"
+                    className="shrink-0 animate-pulse text-white/75"
+                  />
+                  <span className="truncate">
+                    {hasSyncedLyrics
+                      ? hasPlayback
+                        ? 'Tap play above to sync lyrics'
+                        : 'Starting playback...'
+                      : 'Tap play above to listen'}
+                  </span>
                 </span>
-              </span>
-            ) : hasSyncedLyrics ? (
-              <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/70 normal-case">
-                <Waveform size={13} className="text-white/80" />
-                Synced
-              </span>
-            ) : null}
+              ) : hasSyncedLyrics ? (
+                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/70 normal-case">
+                  <Waveform size={13} className="text-white/80" />
+                  Synced
+                </span>
+              ) : null}
+            </div>
 
             <button
               type="button"
               onClick={() => setExpanded((value) => !value)}
               aria-expanded={expanded}
               aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40 md:h-7 md:w-7"
             >
               {expanded ? (
                 <ArrowsInSimple size={14} weight="bold" />
@@ -426,6 +532,13 @@ function NowPlayingCard({
               )}
             </button>
           </div>
+
+          {hasSyncedLyrics && isPreviewClip ? (
+            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-white/55">
+              <Crosshair size={12} className="shrink-0" />
+              30s preview — tap the current lyric line to sync
+            </p>
+          ) : null}
 
           <div
             ref={lyricsContainerRef}
@@ -440,7 +553,13 @@ function NowPlayingCard({
                   key={index}
                   type="button"
                   ref={active ? activeLineRef : undefined}
-                  onClick={() => setManualLineIndex(index)}
+                  onClick={() => {
+                    if (line.timeMs !== null) {
+                      setManualOffsetMs(line.timeMs - positionMs);
+                    } else {
+                      setManualLineIndex(index);
+                    }
+                  }}
                   className={`block w-full cursor-pointer text-left font-sans text-base leading-snug tracking-tight transition-colors duration-200 sm:text-lg ${
                     active
                       ? 'origin-left scale-[1.01] font-semibold text-white'

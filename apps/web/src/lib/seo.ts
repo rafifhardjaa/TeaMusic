@@ -76,7 +76,7 @@ function decodePath(value: string): string {
 export function routeSeo(pathname: string): PageSeo {
   if (pathname === '/') {
     return {
-      title: 'TeaMusic: Say Te Amo With a Track',
+      title: 'TeaMusic — Spill the tea. Send a track.',
       description: 'TeaMusic: send an anonymous song message, then mix it by zodiac and mood.',
       path: '/',
       index: true,

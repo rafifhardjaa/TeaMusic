@@ -176,7 +176,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
           }}
           placeholder="Search a song or an artist"
           aria-label="Search a song or an artist"
-          className="w-full rounded-xl border border-[#E4DDD9] bg-white/75 py-2.5 pr-9 pl-9 text-sm text-[#1C191A] shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] backdrop-blur-md transition-colors duration-200 placeholder:text-[#9A8F93] focus:border-[#9E1B32] focus:bg-white focus:outline-none"
+          className="w-full rounded-xl border border-[#E4DDD9] bg-white/75 py-2.5 pr-9 pl-9 text-base text-[#1C191A] shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] backdrop-blur-md transition-colors duration-200 placeholder:text-[#9A8F93] focus:border-[#9E1B32] focus:bg-white focus:outline-none md:text-sm"
         />
         {loading ? (
           <SpinnerGap
@@ -193,7 +193,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
           scroll keeps it reachable instead of repositioning it. */}
       {open && hasResults && (
         <ul
-          className="hide-scrollbar absolute top-full left-0 z-50 mt-2 max-h-52 w-full divide-y divide-line overflow-y-auto rounded-xl border border-white/80 bg-white/75 shadow-lift backdrop-blur-xl"
+          className="hide-scrollbar absolute top-full left-0 z-50 mt-2 max-h-56 w-full divide-y divide-line overflow-y-auto overscroll-contain rounded-xl border border-white/80 bg-white/75 shadow-lift backdrop-blur-xl"
           role="listbox"
         >
           {isDefault ? (

@@ -157,7 +157,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
               onChange={(event) => setTerm(event.target.value)}
               placeholder="Enter recipient name..."
               aria-label="Search messages by recipient"
-              className="w-full rounded-xl border border-line bg-field py-2.5 pl-8 pr-4 text-ink placeholder:text-ink-faint focus:border-crimson focus:outline-none transition-colors duration-200"
+              className="w-full rounded-xl border border-line bg-field py-2.5 pl-8 pr-4 text-base text-ink placeholder:text-ink-faint focus:border-crimson focus:outline-none transition-colors duration-200 md:text-sm"
             />
           </div>
           <Button type="submit" size="md">Search</Button>

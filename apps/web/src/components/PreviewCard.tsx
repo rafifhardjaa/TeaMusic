@@ -190,7 +190,7 @@ export function PreviewCard() {
           type="button"
           onClick={() => void handleDownload()}
           disabled={exporting}
-          className="flex items-center gap-2 rounded-xl border border-[#E4DDD9] bg-white/75 px-4 py-2 text-xs font-medium text-[#1C191A] shadow-sm backdrop-blur-md transition-colors hover:border-[#9E1B32]/40 hover:bg-white disabled:opacity-50"
+          className="flex min-h-10 items-center gap-2 rounded-xl border border-[#E4DDD9] bg-white/75 px-4 py-2 text-xs font-medium text-[#1C191A] shadow-sm backdrop-blur-md transition-colors hover:border-[#9E1B32]/40 hover:bg-white disabled:opacity-50"
         >
           <DownloadSimple size={15} weight="light" />
           Download story card
@@ -199,7 +199,7 @@ export function PreviewCard() {
           type="button"
           onClick={() => void handleShare()}
           disabled={exporting}
-          className="flex items-center gap-2 rounded-xl border border-[#E4DDD9] bg-white/75 px-4 py-2 text-xs font-medium text-[#1C191A] shadow-sm backdrop-blur-md transition-colors hover:border-[#9E1B32]/40 hover:bg-white disabled:opacity-50"
+          className="flex min-h-10 items-center gap-2 rounded-xl border border-[#E4DDD9] bg-white/75 px-4 py-2 text-xs font-medium text-[#1C191A] shadow-sm backdrop-blur-md transition-colors hover:border-[#9E1B32]/40 hover:bg-white disabled:opacity-50"
         >
           <InstagramLogo size={15} weight="light" />
           Share to Story

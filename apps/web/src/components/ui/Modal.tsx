@@ -48,17 +48,17 @@ export function Modal({ open, onClose, labelledBy, children }: Props) {
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}
-        className="relative max-h-[92vh] w-full max-w-lg rounded-t-2xl border border-white/90 bg-white/75 shadow-[0_20px_50px_rgba(28,25,26,0.08)] backdrop-blur-2xl sm:rounded-2xl"
+        className="relative max-h-[90dvh] w-full max-w-lg rounded-t-2xl border border-white/90 bg-white/75 shadow-[0_20px_50px_rgba(28,25,26,0.08)] backdrop-blur-2xl sm:rounded-2xl"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close dialog"
-          className="absolute top-5 right-5 z-10 rounded-full p-1 text-ink-soft transition-colors hover:text-accent"
+          className="absolute top-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full text-ink-soft transition-colors hover:text-accent"
         >
           <X size={18} weight="light" />
         </button>
-        <div className="max-h-[92vh] overflow-y-auto p-6 sm:p-8">{children}</div>
+        <div className="max-h-[90dvh] overflow-y-auto p-6 sm:p-8">{children}</div>
       </div>
     </div>
   );
