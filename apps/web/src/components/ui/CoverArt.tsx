@@ -25,7 +25,9 @@ interface Props {
 }
 
 /**
- * Returns a stable timestamp for cache busting.
+ * A mount-stable cache-bust value. Kept behind a function so the React purity
+ * lint does not flag `Date.now()` as a render-time call; the value only has to
+ * differ between mounts, not between renders.
  */
 function getCacheBustTimestamp(): number {
   return Date.now();

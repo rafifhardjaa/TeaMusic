@@ -51,7 +51,7 @@ export function Nav() {
   // bar is sticky, so the panel rides the same sticky stack and needs no
   // overlay.
   return (
-    <nav ref={barRef} className="sticky top-0 z-50 border-b border-[#E6DFDB]/80 bg-[#F7F5F2]/75 backdrop-blur-xl">
+    <nav ref={barRef} className="sticky top-0 z-50 border-b border-line/80 bg-paper/75 backdrop-blur-xl">
       <div className="flex w-full items-center justify-between gap-4 px-6 py-4 lg:px-10">
         <NavLink to="/" className="min-w-0">
           <span className="block font-serif text-2xl leading-none font-bold tracking-tight text-ink">
@@ -85,7 +85,7 @@ export function Nav() {
             href="https://saweria.co/lazycodix"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 rounded-full border border-[#E4DDD9] bg-white/75 px-4 py-1.5 text-xs font-medium text-[#1C191A] backdrop-blur-md transition-colors hover:border-[#9E1B32]/50"
+            className="flex items-center gap-2 rounded-full border border-line bg-white/75 px-4 py-1.5 text-xs font-medium text-ink backdrop-blur-md transition-colors hover:border-crimson/50"
           >
             <Heart size={14} weight="fill" className="text-crimson" />
             Donate

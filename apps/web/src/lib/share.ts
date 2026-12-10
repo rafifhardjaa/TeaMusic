@@ -55,11 +55,11 @@ const keepNode = (node: unknown): boolean =>
   !(node instanceof Element) || !node.classList.contains('story-export-hidden');
 
 /**
- * The faces the export card actually sets, at the sizes it sets them. These
- * come from a Google Fonts `@import` in index.css. `document.fonts.ready` only
- * waits on faces already requested by layout, and the card is parked off-screen
- * with the rest of the modal body, so a face it alone needs can still be
- * pending. Asking for each one by name removes the guesswork.
+ * The faces the export card actually sets, at the sizes it sets them. They come
+ * from the preloaded Google Fonts stylesheet in index.html. `document.fonts.ready`
+ * only waits on faces already requested by layout, and the card is parked
+ * off-screen with the rest of the modal body, so a face it alone needs can still
+ * be pending. Asking for each one by name removes the guesswork.
  */
 const EXPORT_FACES = [
   '700 120px "Playfair Display"',

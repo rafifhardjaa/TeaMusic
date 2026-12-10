@@ -9,6 +9,7 @@ import type { Message } from '../lib/types';
 import { TrackPicker } from './TrackPicker';
 import type { TrackPickerHandle } from './TrackPicker';
 import { MoodGrid, ZodiacRail } from './Pickers';
+import { Button } from './ui/Button';
 import { Input, Textarea } from './ui/Field';
 
 interface Props {
@@ -126,14 +127,14 @@ export function SendForm({ onSent }: Props) {
 
       {errors.form ? <p className="text-[11px] text-accent">{errors.form}</p> : null}
 
-      <button
+      <Button
         type="submit"
         disabled={submitting}
-        className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-crimson py-3.5 font-mono text-xs font-semibold tracking-[0.18em] text-white uppercase shadow-[0_10px_25px_rgba(158,27,50,0.22)] transition-all hover:bg-crimson-hover disabled:cursor-not-allowed disabled:opacity-50"
+        className="w-full rounded-xl py-3.5 font-mono text-xs font-semibold tracking-[0.18em] uppercase"
       >
         <PaperPlaneTilt size={16} weight="light" />
         {submitting ? 'Sending' : 'Send whisper'}
-      </button>
+      </Button>
 
       <p className="flex items-start gap-2 text-xs text-ink-soft">
         <PaperPlaneTilt size={14} weight="light" className="mt-0.5 shrink-0" />

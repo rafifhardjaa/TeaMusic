@@ -169,7 +169,7 @@ export function Inbox({ onOpen }: { onOpen: (message: Message) => void }) {
       {status === 'error' ? <p className="mt-10 text-sm text-accent">{error}</p> : null}
 
       {status === 'ready' && messages.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-[#E4DDD9] bg-white/85 p-10 text-center shadow-[0_8px_30px_rgba(28,25,26,0.06)]">
+        <div className="mt-10 rounded-2xl border border-line bg-white/85 p-10 text-center shadow-soft">
           <p className="font-serif text-xl text-ink">No whispers yet.</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-soft">
             Nothing has been sent to this name. Share your link so someone can find it.
@@ -211,7 +211,7 @@ function InboxRow({
   onVibeBack: (message: Message) => void;
 }) {
   return (
-    <div className="group rounded-2xl border border-[#E4DDD9] bg-white/85 p-5 shadow-[0_8px_30px_rgba(28,25,26,0.06)] transition-colors hover:border-[#9E1B32]/40">
+    <div className="group rounded-2xl border border-line bg-white/85 p-5 shadow-soft transition-colors hover:border-crimson/40">
       <div className="flex items-start gap-4">
         <button
           type="button"
@@ -239,14 +239,15 @@ function InboxRow({
 
       <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/60 pt-4">
         <MetaLabel>Anonymous</MetaLabel>
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => onVibeBack(message)}
-          className="inline-flex items-center gap-2 rounded-full border border-[#E4DDD9] bg-white/85 px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-[#9E1B32]/40 hover:bg-white hover:text-accent"
+          className="shrink-0"
         >
           <PaperPlaneTilt size={13} weight="light" />
           Answer with a track
-        </button>
+        </Button>
       </div>
     </div>
   );

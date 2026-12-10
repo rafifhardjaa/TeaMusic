@@ -2,19 +2,11 @@ import { gsap } from '../lib/gsap';
 import { MOOD_META, ZODIAC_META } from '../lib/constants';
 import { useComposer } from '../store/composer';
 import { MOODS, ZODIAC_SIGNS, type Mood, type ZodiacSign } from '../lib/types';
+import { FilterPill } from './ui/FilterPill';
 
 /** Shared pop used whenever a picker option is chosen, as in the prototype. */
 function pop(node: HTMLElement) {
   gsap.fromTo(node, { scale: 0.97 }, { scale: 1, duration: 0.3, ease: 'power2.out' });
-}
-
-/** One pill treatment for both fieldsets, so the two rows read as one form. */
-function pillClass(active: boolean) {
-  return `min-h-11 shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 ${
-    active
-      ? 'border-crimson bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)]'
-      : 'border-[#E4DDD9] bg-white/85 text-[#4A4245] hover:border-[#C9BFC3] hover:bg-white'
-  }`;
 }
 
 interface RailProps {
@@ -42,15 +34,14 @@ export function ZodiacRail({ onChange }: RailProps) {
         {ZODIAC_SIGNS.map((sign) => {
           const active = zodiac === sign;
           return (
-            <button
+            <FilterPill
               key={sign}
-              type="button"
-              aria-pressed={active}
+              size="md"
+              active={active}
               onClick={(event) => choose(sign, event.currentTarget)}
-              className={pillClass(active)}
             >
               {ZODIAC_META[sign].label}
-            </button>
+            </FilterPill>
           );
         })}
       </div>
@@ -76,15 +67,14 @@ export function MoodGrid({ onChange }: RailProps) {
         {MOODS.map((option) => {
           const active = mood === option;
           return (
-            <button
+            <FilterPill
               key={option}
-              type="button"
-              aria-pressed={active}
+              size="md"
+              active={active}
               onClick={(event) => choose(option, event.currentTarget)}
-              className={pillClass(active)}
             >
               {MOOD_META[option].label}
-            </button>
+            </FilterPill>
           );
         })}
       </div>

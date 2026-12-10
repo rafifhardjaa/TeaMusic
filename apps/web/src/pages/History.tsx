@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Copy } from '@phosphor-icons/react';
 import { HISTORY_TTL, loadHistory } from '../lib/history';
 import type { HistoryEntry } from '../lib/history';
+import { Button } from '../components/ui/Button';
 import { MetaLabel } from '../components/ui/Card';
 
 function expiryLabel(entry: HistoryEntry): string {
@@ -61,7 +62,7 @@ export function History() {
       <h1 className="mt-4 max-w-2xl font-serif text-3xl leading-tight text-ink md:text-5xl">History</h1>
       <p className="mt-4 max-w-xl text-ink-soft">Each link expires seven days after it was created. Copy one before it does if you still need it.</p>
 
-      <ul className="mt-10 divide-y divide-line overflow-hidden rounded-2xl border border-[#E4DDD9] bg-white/85 shadow-[0_8px_30px_rgba(28,25,26,0.06)]">
+      <ul className="mt-10 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white/85 shadow-soft">
         {entries.map((entry) => (
           <li key={entry.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:flex-nowrap">
             <div className="min-w-0">
@@ -72,19 +73,15 @@ export function History() {
                 {expiryLabel(entry)}
               </p>
             </div>
-            <button
-              type="button"
+            <Button
+              variant={copiedId === entry.id ? 'primary' : 'secondary'}
+              size="sm"
               onClick={() => void copyLink(entry)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors ${
-                copiedId === entry.id
-                  ? 'border-crimson bg-crimson text-white'
-                  : 'border-[#E4DDD9] bg-white/85 text-[#1C191A] hover:border-[#9E1B32]/40 hover:bg-white'
-              }`}
               aria-label="Copy link"
             >
               {copiedId === entry.id ? <Check size={14} weight="bold" /> : <Copy size={14} weight="light" />}
               {copiedId === entry.id ? 'Copied' : 'Copy link'}
-            </button>
+            </Button>
           </li>
         ))}
       </ul>

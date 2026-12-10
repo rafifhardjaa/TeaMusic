@@ -133,7 +133,7 @@ const WhisperCard = memo(function WhisperCard({
       type="button"
       tabIndex={duplicate ? -1 : 0}
       onClick={() => onOpen(message)}
-      className="flex min-h-[148px] w-[300px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-[#E4DDD9] bg-white/95 p-3.5 text-left shadow-[0_6px_20px_rgba(28,25,26,0.05)] transition-colors hover:border-[#9E1B32]/50 sm:w-[320px]"
+      className="flex min-h-[148px] w-[300px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-line bg-white/95 p-3.5 text-left shadow-[0_6px_20px_rgba(28,25,26,0.05)] transition-colors hover:border-crimson/50 sm:w-[320px]"
     >
       <span className="block truncate font-mono text-[10px] tracking-wider text-ink-soft uppercase">
         To: {message.recipient}

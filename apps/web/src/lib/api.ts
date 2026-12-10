@@ -111,10 +111,20 @@ export async function searchTracks(query: string, limit = 12, signal?: AbortSign
  * transport failures and rate-limit refusals are never cached; they throw
  * before the cache is written.
  *
- * ponytail: unbounded for the life of the tab. Fine at session scale; a visitor
- * opening thousands of distinct tracks should cap it (LRU by insertion order).
+ * Insertion order doubles as recency: a cap that drops the oldest entry keeps
+ * a long session from holding every track it ever opened.
  */
+const TRACK_CACHE_MAX = 200;
+
 const trackCache = new Map<string, Track | null>();
+
+function setCachedTrack(id: string, track: Track | null): void {
+  if (trackCache.size >= TRACK_CACHE_MAX) {
+    const oldest = trackCache.keys().next().value;
+    if (oldest !== undefined) trackCache.delete(oldest);
+  }
+  trackCache.set(id, track);
+}
 
 /**
  * Recovers a full track from a bare id. Messages only persist the id, so this
@@ -127,6 +137,6 @@ export async function getTrack(id: string, signal?: AbortSignal): Promise<Track 
     signal,
   });
   const track = payload.track ? toTrack(payload.track) : null;
-  trackCache.set(id, track);
+  setCachedTrack(id, track);
   return track;
 }

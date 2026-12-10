@@ -99,9 +99,10 @@ export function useCoverColor(coverUrl: string): string | null {
       if (live) setSampled({ url: coverUrl, hex });
     };
     // A failed load never fires onload, so the card simply keeps its wash.
-    // The cache-busting query is shared with CoverArt so the canvas extractor
-    // and the DOM image never see a different blob for the same cover.
-    img.src = `${apiUrl('/api/image')}?url=${encodeURIComponent(coverUrl)}&cb=${Date.now()}`;
+    // No cache-busting query: the proxied URL already identifies the cover, so
+    // this request reuses the blob the visible artwork already fetched instead
+    // of downloading it a second time.
+    img.src = `${apiUrl('/api/image')}?url=${encodeURIComponent(coverUrl)}`;
 
     return () => {
       live = false;
@@ -118,7 +119,6 @@ export function useCoverColor(coverUrl: string): string | null {
   return coverUrl ? cache.get(coverUrl) ?? null : null;
 }
 
-// ponytail: sampling is async, so an export fired before the artwork lands gets
-// the untinted wash. The card is mounted when the modal opens and the image is
-// a cached 600px JPEG, so the window is small. Close it by having this hook also
-// expose a ready flag and disabling the export buttons until it flips.
+// Sampling is async, so the card keeps its static wash until the artwork lands.
+// The export never reads this colour — StoryCard pins its own palette — so no
+// action waits on it.

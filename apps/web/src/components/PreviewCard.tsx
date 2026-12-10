@@ -10,6 +10,7 @@ import type { Message, Track } from '../lib/types';
 import { StoryCard } from './StoryCard';
 import { TrackRow } from './TrackPicker';
 import { SpotifyEmbed } from './SpotifyEmbed';
+import { Button } from './ui/Button';
 
 /** How many candidates the mixer offers. Spotify caps a search at 10. */
 const MIX_CANDIDATES = 6;
@@ -134,7 +135,7 @@ export function PreviewCard() {
         Your story card preview
       </p>
 
-      <div className="mx-auto flex w-full max-w-[430px] flex-col items-center rounded-3xl border border-[#E4DDD9] bg-white/85 px-8 py-9 text-center shadow-[0_8px_30px_rgba(28,25,26,0.06)]">
+      <div className="mx-auto flex w-full max-w-[430px] flex-col items-center rounded-3xl border border-line bg-white/85 px-8 py-9 text-center shadow-soft">
         {/*
           The only moving part of the card: a full-bleed picture disc that
           turns continuously, so the spinning sheen reads like a real record
@@ -149,9 +150,9 @@ export function PreviewCard() {
         <p className="mt-3 font-handwriting text-2xl leading-snug text-ink sm:text-[26px]">
           {message.trim() ? (
             <>
-              <span className="mr-1 font-serif text-[#9E1B32]">“</span>
+              <span className="mr-1 font-serif text-crimson">“</span>
               {message.trim()}
-              <span className="ml-1 font-serif text-[#9E1B32]">”</span>
+              <span className="ml-1 font-serif text-crimson">”</span>
             </>
           ) : (
             'Write a message to see it here...'
@@ -159,7 +160,7 @@ export function PreviewCard() {
         </p>
       </div>
 
-      <div className="mx-auto mt-3 w-full max-w-[430px] rounded-2xl border border-[#E4DDD9] bg-white/85 p-3 shadow-[0_8px_30px_rgba(28,25,26,0.06)]">
+      <div className="mx-auto mt-3 w-full max-w-[430px] rounded-2xl border border-line bg-white/85 p-3 shadow-soft">
         <div className="flex items-center justify-between gap-2 px-1 pb-2.5">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {zodiac ? <Tag>{ZODIAC_META[zodiac].label}</Tag> : null}
@@ -179,7 +180,7 @@ export function PreviewCard() {
         {track ? (
           <SpotifyEmbed trackId={track.id} height={80} />
         ) : (
-          <div className="flex items-center gap-3 rounded-xl border border-[#E4DDD9] bg-white/85 p-3">
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-white/85 p-3">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/75">
               <MagicWand size={16} weight="light" className="text-ink-soft" />
             </div>
@@ -196,28 +197,30 @@ export function PreviewCard() {
       </div>
 
       <div className="mt-4 flex items-center justify-center gap-3">
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => void handleDownload()}
           disabled={exporting}
-          className="flex min-h-10 items-center gap-2 rounded-xl border border-[#E4DDD9] bg-white/85 px-4 py-2 text-xs font-medium text-[#1C191A] shadow-sm transition-colors hover:border-[#9E1B32]/40 hover:bg-white disabled:opacity-50"
+          className="rounded-xl"
         >
           <DownloadSimple size={15} weight="light" />
           Download story card
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="secondary"
+          size="sm"
           onClick={() => void handleShare()}
           disabled={exporting}
-          className="flex min-h-10 items-center gap-2 rounded-xl border border-[#E4DDD9] bg-white/85 px-4 py-2 text-xs font-medium text-[#1C191A] shadow-sm transition-colors hover:border-[#9E1B32]/40 hover:bg-white disabled:opacity-50"
+          className="rounded-xl"
         >
           <InstagramLogo size={15} weight="light" />
           Share to Story
-        </button>
+        </Button>
       </div>
 
       {candidates.length > 0 ? (
-        <div className="mx-auto mt-4 w-full max-w-[430px] overflow-hidden rounded-xl border border-[#E4DDD9] bg-white/85 shadow-[0_8px_30px_rgba(28,25,26,0.06)]">
+        <div className="mx-auto mt-4 w-full max-w-[430px] overflow-hidden rounded-xl border border-line bg-white/85 shadow-soft">
           <ul className="hide-scrollbar max-h-52 divide-y divide-line overflow-y-auto">
             {candidates.map((candidate) => (
               <TrackRow
@@ -265,7 +268,7 @@ const VinylDisc = memo(function VinylDisc({ coverUrl }: { coverUrl: string | nul
       <div className="absolute inset-0 rounded-full bg-[repeating-radial-gradient(circle_at_center,transparent_0px,transparent_5px,rgba(28,25,26,0.12)_6px,transparent_7px)]" />
       <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0%,rgba(255,255,255,0.35)_20%,transparent_45%,rgba(255,255,255,0.25)_70%,transparent_100%)]" />
       <div className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-white/40">
-        <div className="h-5 w-5 rounded-full border-2 border-[#D8D0CC] bg-[#F7F5F2] shadow-inner" />
+        <div className="h-5 w-5 rounded-full border-2 border-[#D8D0CC] bg-paper shadow-inner" />
       </div>
     </div>
   );
@@ -273,7 +276,7 @@ const VinylDisc = memo(function VinylDisc({ coverUrl }: { coverUrl: string | nul
 
 function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-md border border-[#E4DDD9] bg-white/85 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-[#4A4245] uppercase">
+    <span className="rounded-md border border-line bg-white/85 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-ink-soft uppercase">
       {children}
     </span>
   );

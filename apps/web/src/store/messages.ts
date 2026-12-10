@@ -84,6 +84,8 @@ export const useMessagesStore = create<MessagesState>((set, get) => ({
     const created = await repo.sendMessage(payload);
     // Only the feed is updated. A stale search result list is left alone
     // rather than being quietly rewritten from under the Browse page.
+    // The cap applies to this in-memory list only: `load` replaces it with a
+    // fresh page from the server.
     set({ items: [created, ...get().items].slice(0, 100) });
     return created;
   },
