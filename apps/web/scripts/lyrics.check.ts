@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { activeIndexAt, parseLyrics } from '../src/lib/lyrics';
+import { activeIndexAt, cleanTrackTitle, offsetFromTap, parseLyrics } from '../src/lib/lyrics';
 
 /**
  * Self-check for the LRC parse and the highlight clock.
@@ -31,6 +31,15 @@ assert.equal(activeIndexAt(preview, 1_500, 30_000), 1);
 // A full track is read straight off its own clock.
 assert.equal(activeIndexAt(preview, 0, 200_000), 0);
 
+// A known preview offset replaces the guess: the clip is at 40s, so line 0 is
+// due immediately and line 1 after one second.
+assert.equal(activeIndexAt(preview, 0, 30_000, 40_000), 0);
+assert.equal(activeIndexAt(preview, 1_200, 30_000, 40_000), 1);
+// An explicit zero means the preview really does start at the top of the song,
+// even though the first line is late.
+assert.equal(activeIndexAt(preview, 0, 30_000, 0), 0);
+assert.equal(activeIndexAt(preview, 41_500, 30_000, 0), 1);
+
 const plain = parseLyrics({ syncedLyrics: '', plainLyrics: 'a\n\n b ' });
 assert.deepEqual(plain, [
   { timeMs: null, text: 'a' },
@@ -39,5 +48,16 @@ assert.deepEqual(plain, [
 assert.equal(activeIndexAt(plain, 50_000, 200_000), -1);
 
 assert.deepEqual(parseLyrics(null), []);
+
+// Tapping the line at 40s after 5s of a mid-song preview puts the clip's
+// origin at the midpoint of that line's window (40..41s), minus the elapsed 5s.
+assert.equal(offsetFromTap(preview, 0, 5_000), 35_500);
+// The last line has no next timestamp, so its window is two seconds long.
+assert.equal(offsetFromTap(preview, 1, 500), 41_500);
+assert.equal(offsetFromTap(plain, 0, 500), null);
+
+assert.equal(cleanTrackTitle('Supernatural (feat. Someone)'), 'Supernatural');
+assert.equal(cleanTrackTitle('Love Story - Remastered'), 'Love Story');
+assert.equal(cleanTrackTitle('  Plain Title  '), 'Plain Title');
 
 console.log('lyrics check passed');

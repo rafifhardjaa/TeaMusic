@@ -192,3 +192,76 @@ export async function pingSupabase(): Promise<boolean> {
   const { error } = await supabase.from('messages').select('id').limit(1);
   return !error;
 }
+
+/*
+ * Preview start offsets. One row per track, shared by every visitor, so a
+ * listener aligns a preview once and later opens reuse it.
+ */
+const OFFSET_CACHE_MAX = 200;
+const offsetCache = new Map<string, number | null>();
+let offsetTableMissing = false;
+
+function rememberOffset(trackId: string, offsetMs: number | null): void {
+  if (offsetCache.size >= OFFSET_CACHE_MAX) {
+    const oldest = offsetCache.keys().next().value;
+    if (oldest !== undefined) offsetCache.delete(oldest);
+  }
+  offsetCache.set(trackId, offsetMs);
+}
+
+/** Missing table means the schema was not applied yet; stay quiet after the first miss. */
+function isMissingTable(code: string | undefined): boolean {
+  return code === 'PGRST205' || code === '42P01';
+}
+
+export async function fetchTrackOffset(trackId: string): Promise<number | null> {
+  if (!trackId) return null;
+  if (offsetCache.has(trackId)) return offsetCache.get(trackId) ?? null;
+  if (!isSupabaseConfigured || offsetTableMissing) return null;
+
+  try {
+    const supabase = await requireSupabase();
+    const { data, error } = await supabase
+      .from('track_sync')
+      .select('offset_ms')
+      .eq('track_id', trackId)
+      .maybeSingle();
+
+    if (error) {
+      if (isMissingTable(error.code)) offsetTableMissing = true;
+      return null;
+    }
+
+    const offset =
+      typeof (data as { offset_ms?: unknown } | null)?.offset_ms === 'number'
+        ? (data as { offset_ms: number }).offset_ms
+        : null;
+    rememberOffset(trackId, offset);
+    return offset;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveTrackOffset(trackId: string, offsetMs: number): Promise<void> {
+  if (!trackId || !isSupabaseConfigured || offsetTableMissing) return;
+
+  const offset = Math.round(Math.min(Math.max(offsetMs, 0), 3_600_000));
+  // Cache before writing: a failed write must not cost the current session its
+  // alignment, and the next click retries the same value.
+  rememberOffset(trackId, offset);
+
+  try {
+    const supabase = await requireSupabase();
+    const { error } = await supabase
+      .from('track_sync')
+      .upsert(
+        { track_id: trackId, offset_ms: offset, updated_at: new Date().toISOString() },
+        { onConflict: 'track_id' },
+      );
+
+    if (error && isMissingTable(error.code)) offsetTableMissing = true;
+  } catch {
+    // Offline or unconfigured: the session keeps the local alignment.
+  }
+}

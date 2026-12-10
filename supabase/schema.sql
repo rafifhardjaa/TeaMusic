@@ -139,3 +139,38 @@ create policy messages_public_insert
   on public.messages for insert
   to anon, authenticated
   with check (true);
+
+-- 4. Preview start offsets.
+--
+-- A 30 second preview does not always begin at 0:00 of the track, so the lyric
+-- clock needs to know where the clip starts. One row per track is shared by
+-- every visitor: the first listener who syncs it fixes the highlight for the
+-- rest. The offset is clamped to an hour so a bad client cannot store a value
+-- that would be applied to everyone and point outside any real track.
+create table if not exists public.track_sync (
+  track_id   text primary key,
+  offset_ms  integer not null,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.track_sync enable row level security;
+grant select, insert, update on public.track_sync to anon, authenticated;
+
+drop policy if exists track_sync_read on public.track_sync;
+create policy track_sync_read
+  on public.track_sync for select
+  to anon, authenticated
+  using (true);
+
+drop policy if exists track_sync_insert on public.track_sync;
+create policy track_sync_insert
+  on public.track_sync for insert
+  to anon, authenticated
+  with check (char_length(track_id) = 22 and offset_ms between 0 and 3600000);
+
+drop policy if exists track_sync_update on public.track_sync;
+create policy track_sync_update
+  on public.track_sync for update
+  to anon, authenticated
+  using (true)
+  with check (char_length(track_id) = 22 and offset_ms between 0 and 3600000);

@@ -20,7 +20,14 @@ import { timeAgo } from '../lib/format';
 import { applyPageSeo, messageSeo, routeSeo } from '../lib/seo';
 import { startVibeBack } from '../lib/vibeBack';
 import { useLatestRequest } from '../lib/useLatestRequest';
-import { parseLyrics, type LyricLine } from '../lib/lyrics';
+import {
+  activeIndexAt,
+  cleanTrackTitle,
+  offsetFromTap,
+  parseLyrics,
+  type LyricLine,
+} from '../lib/lyrics';
+import { fetchTrackOffset, saveTrackOffset } from '../lib/supabase';
 import { useAudioStore } from '../store/audio';
 import type { Message } from '../lib/types';
 import { StoryCard } from './StoryCard';
@@ -95,14 +102,12 @@ export function DetailModal({ message, onClose }: Props) {
 
     const req = lyricsFetcher.begin();
     const key = lyricsKey;
-    // iTunes titles carry "(feat. …)", "[Remix]" and "- Remastered" tails that
-    // LRCLIB's exact lookup does not match, so the query uses the bare title.
-    const cleanTitle =
-      trackName
-        .replace(/\s*[([].*?[)\]]/g, '')
-        .replace(/\s+-\s+.*$/, '')
-        .trim() || trackName;
-    const params = new URLSearchParams({ track_name: cleanTitle, artist_name: artistName });
+    // LRCLIB's exact lookup does not index "(feat. …)", "[Remix]" or
+    // "- Remastered" tails, so the query uses the bare title.
+    const params = new URLSearchParams({
+      track_name: cleanTrackTitle(trackName),
+      artist_name: artistName,
+    });
 
     type LyricsPayload = { syncedLyrics?: unknown; plainLyrics?: unknown } | null;
     const searchFallback = async (miss: LyricsPayload): Promise<LyricsPayload> => {
@@ -376,11 +381,28 @@ function NowPlayingCard({
   const [isPaused, setIsPaused] = useState(true);
   const [manualLineIndex, setManualLineIndex] = useState<number | null>(null);
   const [manualOffsetMs, setManualOffsetMs] = useState(0);
+  // Shared per-track position the 30 second clip starts at. Null until a row is
+  // found, or until a listener aligns it here.
+  const [clipOffsetMs, setClipOffsetMs] = useState<number | null>(null);
+  const [aligning, setAligning] = useState(false);
   const [isPreviewClip, setIsPreviewClip] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [embedFailed, setEmbedFailed] = useState(false);
 
   const hasSyncedLyrics = lines.some((line) => line.timeMs !== null);
+
+  // One listener aligns a mid-song preview and every later open reuses it. The
+  // table may not exist yet, in which case the fetch resolves null and the card
+  // falls back to the unshifted clock.
+  useEffect(() => {
+    let cancelled = false;
+    void fetchTrackOffset(message.trackId).then((offset) => {
+      if (!cancelled) setClipOffsetMs(offset);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [message.trackId]);
 
   // The controller replaces its target node, so the target is created outside
   // React's tree. React then owns only the stable host and unmounts safely.
@@ -450,25 +472,34 @@ function NowPlayingCard({
     };
   }, [canEmbed, message.trackId]);
 
-  // A manual offset lets a tap lock the list to the line that is actually
-  // audible, which matters when a 30 second preview starts mid-song.
-  const effectivePositionMs = Math.max(0, positionMs + manualOffsetMs);
+  // The shared offset only applies to the clip: a full track reports its own
+  // song position, so shifting it would double-count the intro.
+  const knownOffset = isPreviewClip && clipOffsetMs !== null;
+  const previewOffsetMs = isPreviewClip ? (clipOffsetMs ?? 0) : 0;
 
-  // The last line due at the effective position. Before the first timestamp the
-  // first line is highlighted as soon as playback has started, so the list
-  // never sits entirely dim while the clock runs.
-  let syncedActiveIndex = -1;
-  for (let i = 0; i < lines.length; i += 1) {
-    const at = lines[i]?.timeMs;
-    if (at !== null && at !== undefined && at <= effectivePositionMs) syncedActiveIndex = i;
-  }
-  if (syncedActiveIndex === -1 && !isPaused && lines.length > 0) syncedActiveIndex = 0;
+  // The last line due at the effective position, from the one clock helper, so
+  // the card and the self-check cannot drift apart. Without a stored offset the
+  // helper keeps its long-standing guess.
+  const syncedActiveIndex = activeIndexAt(
+    lines,
+    positionMs + manualOffsetMs,
+    durationMs,
+    knownOffset ? (clipOffsetMs ?? 0) : undefined,
+  );
   const activeLine = manualLineIndex ?? syncedActiveIndex;
+
+  // Once the clip's origin is known, lines outside it can never play, so they
+  // are dimmed instead of inviting a seek the preview cannot honour.
+  function isOutsideClip(timeMs: number | null): boolean {
+    if (timeMs === null || !knownOffset || durationMs === 0) return false;
+    return timeMs < previewOffsetMs || timeMs > previewOffsetMs + durationMs;
+  }
 
   /**
    * A timed line seeks the embed, which keeps the highlight and the audio on
-   * the same clock. A preview that cannot reach the line, or plain lyrics with
-   * no timestamps, fall back to the manual offset.
+   * the same clock. While aligning, the same tap instead records where the clip
+   * actually starts and stores it for every visitor. A line the clip cannot
+   * reach, or plain lyrics with no timestamps, move the local clock.
    */
   const syncToLine = useCallback(
     (index: number) => {
@@ -479,20 +510,33 @@ function NowPlayingCard({
         return;
       }
 
-      const seconds = line.timeMs / 1000;
+      if (aligning) {
+        const offset = offsetFromTap(lines, index, positionMs);
+        if (offset !== null) {
+          setClipOffsetMs(offset);
+          setManualOffsetMs(0);
+          void saveTrackOffset(message.trackId, offset);
+        }
+        setAligning(false);
+        return;
+      }
+
       const controller = controllerRef.current;
-      const duration = durationMs > 0 ? durationMs / 1000 : 0;
-      if (controller && (duration === 0 || seconds <= duration)) {
-        controller.seek(seconds);
-        syncAnchorRef.current = { basePositionMs: line.timeMs, wallTimeMs: Date.now() };
-        setPositionMs(line.timeMs);
+      // The embed's clock is clip-relative for a preview, so the line's
+      // full-song time has to come back to the clip's own origin first.
+      const targetMs = isPreviewClip ? line.timeMs - previewOffsetMs : line.timeMs;
+      const inClip = targetMs >= 0 && (durationMs === 0 || targetMs <= durationMs);
+      if (controller && inClip) {
+        controller.seek(targetMs / 1000);
+        syncAnchorRef.current = { basePositionMs: targetMs, wallTimeMs: Date.now() };
+        setPositionMs(targetMs);
         setManualOffsetMs(0);
       } else {
-        setManualOffsetMs(line.timeMs - positionMs);
+        setManualOffsetMs(line.timeMs - (positionMs + previewOffsetMs));
       }
       setManualLineIndex(null);
     },
-    [durationMs, lines, positionMs],
+    [aligning, durationMs, isPreviewClip, lines, message.trackId, positionMs, previewOffsetMs],
   );
 
   const readAnchor = useCallback(() => {
@@ -629,6 +673,22 @@ function NowPlayingCard({
                   Reset
                 </button>
               ) : null}
+              {isPreviewClip && hasSyncedLyrics ? (
+                <button
+                  type="button"
+                  onClick={() => setAligning((value) => !value)}
+                  aria-pressed={aligning}
+                  aria-label={aligning ? 'Cancel preview alignment' : 'Align lyrics to the preview'}
+                  title={aligning ? 'Cancel preview alignment' : 'Align lyrics to the preview'}
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors md:h-7 md:w-7 ${
+                    aligning
+                      ? 'bg-white/25 text-white'
+                      : 'bg-black/25 text-white/90 hover:bg-black/40'
+                  }`}
+                >
+                  <Crosshair size={14} weight="bold" />
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => setExpanded((value) => !value)}
@@ -648,7 +708,9 @@ function NowPlayingCard({
           {hasSyncedLyrics && isPreviewClip ? (
             <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-white/55">
               <Crosshair size={12} className="shrink-0" />
-              30s preview. Tap a lyric line to seek or sync.
+              {aligning
+                ? 'Play the clip, then tap the line you hear. One tap aligns it for everyone.'
+                : '30s preview. Tap a lyric line to seek.'}
             </p>
           ) : null}
 
@@ -660,16 +722,20 @@ function NowPlayingCard({
           >
             {lines.map((line, index) => {
               const active = index === activeLine;
+              const outside = isOutsideClip(line.timeMs);
               return (
                 <button
                   key={index}
                   type="button"
                   ref={active ? activeLineRef : undefined}
                   onClick={() => syncToLine(index)}
-                  className={`block w-full cursor-pointer text-left font-sans text-base leading-snug tracking-tight transition-colors duration-200 sm:text-lg ${
+                  disabled={outside && !aligning}
+                  className={`block w-full text-left font-sans text-base leading-snug tracking-tight transition-colors duration-200 sm:text-lg ${
                     active
                       ? 'origin-left scale-[1.01] font-semibold text-white'
-                      : 'text-white/55 hover:text-white/85'
+                      : outside && !aligning
+                        ? 'cursor-default text-white/25'
+                        : 'cursor-pointer text-white/55 hover:text-white/85'
                   }`}
                 >
                   {line.text}
