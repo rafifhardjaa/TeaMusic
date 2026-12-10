@@ -291,6 +291,67 @@ function darkenCover(hex: string): string {
 
 const FALLBACK_BG = '#4A1C28';
 
+/**
+ * The iFrame API is the documented way to read the Embed clock. The embed's
+ * own postMessage payload is internal and does not guarantee `position`, which
+ * left the highlight stuck on the first line.
+ */
+type SpotifyPlayback = {
+  isPaused?: unknown;
+  position?: unknown;
+  duration?: unknown;
+};
+
+type SpotifyController = {
+  addListener: (
+    event: 'playback_update',
+    listener: (event: { data: SpotifyPlayback }) => void,
+  ) => void;
+  seek: (seconds: number) => void;
+  destroy: () => void;
+};
+
+type SpotifyIframeApi = {
+  createController: (
+    element: HTMLElement,
+    options: { url: string; width: string | number; height: string | number },
+    callback: (controller: SpotifyController) => void,
+  ) => void;
+};
+
+declare global {
+  interface Window {
+    onSpotifyIframeApiReady?: (api: SpotifyIframeApi) => void;
+  }
+}
+
+let spotifyIframeApi: SpotifyIframeApi | null = null;
+let spotifyIframeApiPromise: Promise<SpotifyIframeApi> | null = null;
+
+/** One script for the whole app; reopening the dialog reuses the loaded API. */
+function loadSpotifyIframeApi(): Promise<SpotifyIframeApi> {
+  if (spotifyIframeApi) return Promise.resolve(spotifyIframeApi);
+  if (spotifyIframeApiPromise) return spotifyIframeApiPromise;
+
+  spotifyIframeApiPromise = new Promise((resolve, reject) => {
+    window.onSpotifyIframeApiReady = (api) => {
+      spotifyIframeApi = api;
+      resolve(api);
+    };
+    const script = document.createElement('script');
+    script.src = 'https://open.spotify.com/embed/iframe-api/v1';
+    script.async = true;
+    script.onerror = () => reject(new Error('Spotify embed API failed to load'));
+    document.body.appendChild(script);
+  });
+
+  spotifyIframeApiPromise.catch(() => {
+    spotifyIframeApiPromise = null;
+  });
+
+  return spotifyIframeApiPromise;
+}
+
 function NowPlayingCard({
   message,
   lines,
@@ -302,6 +363,8 @@ function NowPlayingCard({
 }) {
   const tint = useCoverColor(message.coverUrl);
   const background = tint ? darkenCover(tint) : FALLBACK_BG;
+  const hostRef = useRef<HTMLDivElement>(null);
+  const controllerRef = useRef<SpotifyController | null>(null);
   const lyricsContainerRef = useRef<HTMLDivElement>(null);
   const activeLineRef = useRef<HTMLButtonElement>(null);
   // Spotify throttles its clock, so each reported position becomes a wall-clock
@@ -309,53 +372,41 @@ function NowPlayingCard({
   // start, which is what keeps the first line from freezing.
   const syncAnchorRef = useRef({ basePositionMs: 0, wallTimeMs: 0 });
   const [positionMs, setPositionMs] = useState(0);
+  const [durationMs, setDurationMs] = useState(0);
   const [isPaused, setIsPaused] = useState(true);
   const [manualLineIndex, setManualLineIndex] = useState<number | null>(null);
   const [manualOffsetMs, setManualOffsetMs] = useState(0);
   const [isPreviewClip, setIsPreviewClip] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const [embedFailed, setEmbedFailed] = useState(false);
 
   const hasSyncedLyrics = lines.some((line) => line.timeMs !== null);
 
-  // Spotify posts readiness and its clock on this channel. Origin is the trust
-  // boundary; the payload arrives either bare or nested, and sometimes as JSON.
+  // The controller replaces its target node, so the target is created outside
+  // React's tree. React then owns only the stable host and unmounts safely.
   useEffect(() => {
     if (!canEmbed) return;
+    const host = hostRef.current;
+    if (!host) return;
 
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== 'https://open.spotify.com') return;
+    let disposed = false;
+    let controller: SpotifyController | null = null;
+    const target = document.createElement('div');
+    host.appendChild(target);
 
-      let raw: unknown = event.data;
-      if (typeof raw === 'string') {
-        try {
-          raw = JSON.parse(raw);
-        } catch {
-          return;
-        }
-      }
-      type PlaybackPayload = {
-        type?: unknown;
-        position?: unknown;
-        duration?: unknown;
-        isPaused?: unknown;
-      };
-      const data = raw as { type?: unknown; payload?: PlaybackPayload } | null;
-      const payload: PlaybackPayload | null = data?.payload ?? (data as PlaybackPayload | null);
-      const type = data?.type ?? payload?.type;
+    const onPlaybackUpdate = (event: { data: SpotifyPlayback }) => {
+      const payload = event.data;
+      setIsPaused(Boolean(payload.isPaused));
 
-      if (type !== 'playback_update') return;
-
-      setIsPaused(Boolean(payload?.isPaused));
-
-      // Some clients post seconds instead of milliseconds. A duration below
-      // 1000 can only be seconds, so both fields are scaled together.
-      let position = typeof payload?.position === 'number' ? payload.position : null;
-      let duration = typeof payload?.duration === 'number' ? payload.duration : null;
+      // The API reports milliseconds; the seconds guard covers older clients.
+      let position = typeof payload.position === 'number' ? payload.position : null;
+      let duration = typeof payload.duration === 'number' ? payload.duration : null;
       if (duration !== null && duration > 0 && duration < 1000) {
         duration *= 1000;
         if (position !== null) position *= 1000;
       }
       if (duration !== null) {
+        setDurationMs(duration);
         setIsPreviewClip(duration > 0 && duration <= 31_000);
       }
       if (position !== null) {
@@ -365,9 +416,39 @@ function NowPlayingCard({
       setManualLineIndex(null);
     };
 
-    window.addEventListener('message', onMessage);
-    return () => window.removeEventListener('message', onMessage);
-  }, [canEmbed, message.id]);
+    void loadSpotifyIframeApi()
+      .then((api) => {
+        if (disposed) return;
+        api.createController(
+          target,
+          {
+            url: `https://open.spotify.com/embed/track/${encodeURIComponent(message.trackId)}?utm_source=generator&theme=0`,
+            width: '100%',
+            height: 80,
+          },
+          (created) => {
+            if (disposed) {
+              created.destroy();
+              return;
+            }
+            controller = created;
+            controllerRef.current = created;
+            // No play call here: the track must wait for the listener.
+            created.addListener('playback_update', onPlaybackUpdate);
+          },
+        );
+      })
+      .catch(() => {
+        if (!disposed) setEmbedFailed(true);
+      });
+
+    return () => {
+      disposed = true;
+      controller?.destroy();
+      target.remove();
+      controllerRef.current = null;
+    };
+  }, [canEmbed, message.trackId]);
 
   // A manual offset lets a tap lock the list to the line that is actually
   // audible, which matters when a 30 second preview starts mid-song.
@@ -383,6 +464,36 @@ function NowPlayingCard({
   }
   if (syncedActiveIndex === -1 && !isPaused && lines.length > 0) syncedActiveIndex = 0;
   const activeLine = manualLineIndex ?? syncedActiveIndex;
+
+  /**
+   * A timed line seeks the embed, which keeps the highlight and the audio on
+   * the same clock. A preview that cannot reach the line, or plain lyrics with
+   * no timestamps, fall back to the manual offset.
+   */
+  const syncToLine = useCallback(
+    (index: number) => {
+      const line = lines[index];
+      if (!line) return;
+      if (line.timeMs === null) {
+        setManualLineIndex(index);
+        return;
+      }
+
+      const seconds = line.timeMs / 1000;
+      const controller = controllerRef.current;
+      const duration = durationMs > 0 ? durationMs / 1000 : 0;
+      if (controller && (duration === 0 || seconds <= duration)) {
+        controller.seek(seconds);
+        syncAnchorRef.current = { basePositionMs: line.timeMs, wallTimeMs: Date.now() };
+        setPositionMs(line.timeMs);
+        setManualOffsetMs(0);
+      } else {
+        setManualOffsetMs(line.timeMs - positionMs);
+      }
+      setManualLineIndex(null);
+    },
+    [durationMs, lines, positionMs],
+  );
 
   const readAnchor = useCallback(() => {
     const { basePositionMs, wallTimeMs } = syncAnchorRef.current;
@@ -427,15 +538,20 @@ function NowPlayingCard({
       style={{ backgroundColor: background }}
     >
       {canEmbed ? (
-        <iframe
-          title="Spotify player"
-          src={`https://open.spotify.com/embed/track/${encodeURIComponent(message.trackId)}?utm_source=generator&theme=0`}
-          width="100%"
-          height={80}
-          className="block border-0"
-          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-          loading="lazy"
-        />
+        embedFailed ? (
+          // The API script is blocked, so keep Spotify's own player reachable.
+          <iframe
+            title="Spotify player"
+            src={`https://open.spotify.com/embed/track/${encodeURIComponent(message.trackId)}?utm_source=generator&theme=0`}
+            width="100%"
+            height={80}
+            className="block border-0"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            loading="lazy"
+          />
+        ) : (
+          <div ref={hostRef} className="h-20 w-full" />
+        )
       ) : (
         // A legacy iTunes id has no Spotify embed, so its identity and clip stay.
         <div className="flex items-center gap-4 p-3">
@@ -523,7 +639,7 @@ function NowPlayingCard({
           {hasSyncedLyrics && isPreviewClip ? (
             <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-white/55">
               <Crosshair size={12} className="shrink-0" />
-              30s preview. Tap the current lyric line to sync.
+              30s preview. Tap a lyric line to seek or sync.
             </p>
           ) : null}
 
@@ -540,13 +656,7 @@ function NowPlayingCard({
                   key={index}
                   type="button"
                   ref={active ? activeLineRef : undefined}
-                  onClick={() => {
-                    if (line.timeMs !== null) {
-                      setManualOffsetMs(line.timeMs - positionMs);
-                    } else {
-                      setManualLineIndex(index);
-                    }
-                  }}
+                  onClick={() => syncToLine(index)}
                   className={`block w-full cursor-pointer text-left font-sans text-base leading-snug tracking-tight transition-colors duration-200 sm:text-lg ${
                     active
                       ? 'origin-left scale-[1.01] font-semibold text-white'
