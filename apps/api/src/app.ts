@@ -4,7 +4,12 @@ import { ZODIAC_SIGNS, MOODS } from './domain';
 import { imageRoutes } from './image';
 import { logBreadcrumb, logError } from './log';
 import { checkRateLimit } from './rateLimit';
-import { SpotifyError, lookupSpotifyTrack, searchSpotifyTracks } from './spotify';
+import {
+  SpotifyError,
+  lookupSpotifyTrack,
+  previewOffsetMs,
+  searchSpotifyTracks,
+} from './spotify';
 
 /**
  * What this API carries: the static surface (health, zodiac/mood metadata),
@@ -13,7 +18,9 @@ import { SpotifyError, lookupSpotifyTrack, searchSpotifyTracks } from './spotify
  *
  * Track search and lookup DO live here: the Spotify client secret must stay on
  * the server, and one cached Client Credentials token serves every visitor.
- * See `src/spotify.ts` and `apps/web/src/lib/api.ts`.
+ * The preview start offset rides along for the same reason: only the server
+ * can read the Embed page and the clip's ID3 tag. See `src/spotify.ts` and
+ * `apps/web/src/lib/api.ts`.
  *
  * Message persistence is likewise absent: the browser talks to Supabase
  * directly with the publishable key, per ARCHITECTURE.md ("Supabase handles
@@ -169,6 +176,21 @@ export function createApp(adapter?: ElysiaAdapter) {
         return { track };
       },
       { params: t.Object({ id: t.String({ minLength: 1, maxLength: 64 }) }) },
+    )
+
+    /**
+     * Absolute position where the 30 second preview starts, in milliseconds.
+     * Null means the preview carries no tag and the client must align by hand.
+     * A track id is immutable, so the answer is cacheable for a day.
+     */
+    .get(
+      '/api/preview-offset',
+      async ({ query, set }) => {
+        set.headers['cache-control'] = 'public, max-age=86400';
+        const offsetMs = await previewOffsetMs(query.id);
+        return { offsetMs };
+      },
+      { query: t.Object({ id: t.String({ pattern: '^[0-9A-Za-z]{22}$' }) }) },
     )
 
     /**

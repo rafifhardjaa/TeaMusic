@@ -27,6 +27,8 @@ const RULES: Record<string, RateLimitRule> = {
   '/api/meta': { windowSec: 60, max: 30 },
   // Every call spends the app's shared Spotify token budget.
   '/api/tracks/search': { windowSec: 60, max: 40 },
+  // Two upstream fetches per uncached track; the client caches the answer.
+  '/api/preview-offset': { windowSec: 60, max: 30 },
   '/api/errors': { windowSec: 3600, max: 10 },
 };
 

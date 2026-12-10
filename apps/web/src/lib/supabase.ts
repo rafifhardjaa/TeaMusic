@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { fetchPreviewOffset } from './api';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './env';
 import type { Message, Mood, ZodiacSign } from './types';
 
@@ -217,6 +218,20 @@ function isMissingTable(code: string | undefined): boolean {
 export async function fetchTrackOffset(trackId: string): Promise<number | null> {
   if (!trackId) return null;
   if (offsetCache.has(trackId)) return offsetCache.get(trackId) ?? null;
+
+  const stored = await readStoredOffset(trackId);
+  if (stored !== null) return stored;
+
+  // Nothing was ever aligned here. Ask the API where the clip begins: some
+  // previews carry an ID3 start tag, and that is exact. A miss stays null and
+  // leaves the manual alignment in charge.
+  const derived = await fetchPreviewOffset(trackId);
+  rememberOffset(trackId, derived);
+  if (derived !== null) void saveTrackOffset(trackId, derived);
+  return derived;
+}
+
+async function readStoredOffset(trackId: string): Promise<number | null> {
   if (!isSupabaseConfigured || offsetTableMissing) return null;
 
   try {

@@ -649,7 +649,7 @@ function NowPlayingCard({
                 onClick={() => setManualOffsetMs((value) => value - 1000)}
                 aria-label="Shift lyrics one second earlier"
                 title="Shift lyrics one second earlier"
-                className="flex h-10 items-center gap-0.5 rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
+                className="flex h-8 items-center gap-0.5 rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
               >
                 <Minus size={11} weight="bold" />
                 1s
@@ -659,7 +659,7 @@ function NowPlayingCard({
                 onClick={() => setManualOffsetMs((value) => value + 1000)}
                 aria-label="Shift lyrics one second later"
                 title="Shift lyrics one second later"
-                className="flex h-10 items-center gap-0.5 rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
+                className="flex h-8 items-center gap-0.5 rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
               >
                 <Plus size={11} weight="bold" />
                 1s
@@ -668,19 +668,19 @@ function NowPlayingCard({
                 <button
                   type="button"
                   onClick={() => setManualOffsetMs(0)}
-                  className="flex h-10 items-center rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
+                  className="flex h-8 items-center rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
                 >
                   Reset
                 </button>
               ) : null}
-              {isPreviewClip && hasSyncedLyrics ? (
+              {isPreviewClip && hasSyncedLyrics && !knownOffset ? (
                 <button
                   type="button"
                   onClick={() => setAligning((value) => !value)}
                   aria-pressed={aligning}
                   aria-label={aligning ? 'Cancel preview alignment' : 'Align lyrics to the preview'}
                   title={aligning ? 'Cancel preview alignment' : 'Align lyrics to the preview'}
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors md:h-7 md:w-7 ${
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors md:h-7 md:w-7 ${
                     aligning
                       ? 'bg-white/25 text-white'
                       : 'bg-black/25 text-white/90 hover:bg-black/40'
@@ -694,7 +694,7 @@ function NowPlayingCard({
                 onClick={() => setExpanded((value) => !value)}
                 aria-expanded={expanded}
                 aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40 md:h-7 md:w-7"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40 md:h-7 md:w-7"
               >
                 {expanded ? (
                   <ArrowsInSimple size={14} weight="bold" />
@@ -716,8 +716,8 @@ function NowPlayingCard({
 
           <div
             ref={lyricsContainerRef}
-            className={`hide-scrollbar space-y-2 overflow-y-auto pr-1 ${
-              expanded ? 'max-h-72' : 'max-h-[240px]'
+            className={`hide-scrollbar space-y-2 overflow-y-auto overscroll-contain pr-1 ${
+              expanded ? 'max-h-72' : 'max-h-[min(13rem,34vh)]'
             }`}
           >
             {lines.map((line, index) => {

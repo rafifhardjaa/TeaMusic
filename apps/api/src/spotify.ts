@@ -151,6 +151,63 @@ export async function searchSpotifyTracks(query: string, limit: number): Promise
   return (payload.tracks?.items ?? []).map(toTrack);
 }
 
+/**
+ * Where inside the track the anonymous preview begins.
+ *
+ * The Web API returns `preview_url: null` for most tracks, so the clip address
+ * only exists in the Embed page. The clip itself is a literal excerpt, and the
+ * Embed clock is relative to it. Lyrics are timed against the full track, so
+ * the lyric component needs this number or the highlight sits minutes behind.
+ *
+ * Some preview MP3s carry an ID3 GEOB `metadata.json` whose `start_time` is the
+ * absolute position; it lives in the first bytes, so one ranged request is
+ * enough. Older previews carry no tag, and there is no reliable substitute:
+ * answer null and let the client fall back to a manual alignment.
+ */
+const EMBED_TRACK_URL = 'https://open.spotify.com/embed/track/';
+const PREVIEW_TAG_BYTES = 98_304;
+const OFFSET_CACHE_MAX = 200;
+const offsetCache = new Map<string, number | null>();
+
+export async function previewOffsetMs(trackId: string): Promise<number | null> {
+  if (offsetCache.has(trackId)) return offsetCache.get(trackId) ?? null;
+
+  const offset = await readPreviewOffset(trackId);
+
+  if (offsetCache.size >= OFFSET_CACHE_MAX) {
+    const oldest = offsetCache.keys().next().value;
+    if (oldest !== undefined) offsetCache.delete(oldest);
+  }
+  offsetCache.set(trackId, offset);
+  return offset;
+}
+
+async function readPreviewOffset(trackId: string): Promise<number | null> {
+  try {
+    const embed = await fetch(`${EMBED_TRACK_URL}${encodeURIComponent(trackId)}`, {
+      headers: { 'user-agent': 'Mozilla/5.0' },
+    });
+    if (!embed.ok) return null;
+
+    const html = await embed.text();
+    const clip = /https:\/\/p\.scdn\.co\/mp3-preview\/[A-Za-z0-9]+/.exec(html)?.[0];
+    if (!clip) return null;
+
+    const audio = await fetch(clip, {
+      headers: { range: `bytes=0-${PREVIEW_TAG_BYTES - 1}` },
+    });
+    if (!audio.ok) return null;
+
+    // The tag is plain JSON inside the ID3 frame; latin1 round-trips every
+    // byte, and `TextDecoder` exists in both Bun and Workers.
+    const text = new TextDecoder('latin1').decode(await audio.arrayBuffer());
+    const seconds = Number(/"start_time"\s*:\s*([0-9]+(?:\.[0-9]+)?)/.exec(text)?.[1]);
+    return Number.isFinite(seconds) ? Math.round(seconds * 1000) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** A track Spotify does not know answers 404, which is a final "no track". */
 export async function lookupSpotifyTrack(id: string): Promise<SpotifyTrack | null> {
   try {

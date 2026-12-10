@@ -140,3 +140,22 @@ export async function getTrack(id: string, signal?: AbortSignal): Promise<Track 
   setCachedTrack(id, track);
   return track;
 }
+
+/**
+ * Absolute position where the 30 second preview starts, in milliseconds.
+ * Null means Spotify's clip has no start tag; the caller falls back to manual
+ * alignment. This is best-effort by design: a failed lookup must never stop a
+ * preview from playing.
+ */
+export async function fetchPreviewOffset(trackId: string): Promise<number | null> {
+  try {
+    const payload = await request<{ offsetMs: number | null }>(
+      `/api/preview-offset?id=${encodeURIComponent(trackId)}`,
+    );
+    return typeof payload.offsetMs === 'number' && Number.isFinite(payload.offsetMs)
+      ? payload.offsetMs
+      : null;
+  } catch {
+    return null;
+  }
+}
