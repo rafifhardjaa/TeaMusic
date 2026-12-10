@@ -123,7 +123,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
 
   if (selected) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-[#E4DDD9] bg-white/85 p-3 shadow-[0_8px_30px_rgba(28,25,26,0.06)]">
+      <div className="flex items-center gap-3 rounded-xl border border-line bg-surface/85 p-3 shadow-soft">
         <img src={selected.coverUrl} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-ink">{selected.name}</p>
@@ -176,7 +176,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
           }}
           placeholder="Search a song or an artist"
           aria-label="Search a song or an artist"
-          className="w-full rounded-xl border border-[#E4DDD9] bg-white/85 py-2.5 pr-9 pl-9 text-base text-[#1C191A] shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] transition-colors duration-200 placeholder:text-[#9A8F93] focus:border-[#9E1B32] focus:bg-white focus:outline-none md:text-sm"
+          className="w-full rounded-xl border border-line bg-field py-2.5 pr-9 pl-9 text-base text-ink shadow-[inset_0_1px_2px_rgba(0,0,0,0.02)] transition-colors duration-200 placeholder:text-ink-faint focus:border-crimson focus:bg-surface focus:outline-none md:text-sm"
         />
         {loading ? (
           <SpinnerGap
@@ -193,7 +193,7 @@ export function TrackPicker({ selected, onSelect, ref }: Props) {
           scroll keeps it reachable instead of repositioning it. */}
       {open && hasResults && (
         <ul
-          className="hide-scrollbar absolute top-full left-0 z-50 mt-2 max-h-56 w-full divide-y divide-line overflow-y-auto overscroll-contain rounded-xl border border-[#E4DDD9] bg-white/95 shadow-lift"
+          className="hide-scrollbar absolute top-full left-0 z-50 mt-2 max-h-56 w-full divide-y divide-line overflow-y-auto overscroll-contain rounded-xl border border-line bg-surface/95 shadow-lift"
           role="listbox"
         >
           {isDefault ? (

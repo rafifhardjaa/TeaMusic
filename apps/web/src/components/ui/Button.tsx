@@ -10,7 +10,7 @@ const VARIANTS: Record<Variant, string> = {
   // spends on its primary action.
   primary:
     'bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)] hover:bg-crimson-hover hover:shadow-[0_10px_25px_rgba(181,32,59,0.3)]',
-  secondary: 'border border-line bg-white/85 text-ink hover:border-crimson/40 hover:bg-white',
+  secondary: 'border border-line bg-surface/85 text-ink hover:border-crimson/40 hover:bg-surface',
   ghost: 'bg-transparent text-ink-soft hover:text-ink',
 };
 

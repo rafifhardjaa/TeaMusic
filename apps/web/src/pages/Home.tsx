@@ -118,7 +118,7 @@ export function Home() {
             <button
               type="button"
               onClick={close}
-              className="shrink-0 rounded-full border border-line px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-[#9E1B32]/40"
+              className="shrink-0 rounded-full border border-line px-4 py-1.5 text-xs font-medium text-ink transition-colors hover:border-crimson/40"
             >
               Dismiss
             </button>
@@ -161,7 +161,7 @@ export function Home() {
           </div>
         </section>
 
-        <aside className="flex min-w-0 flex-1 flex-col border-[#E6DFDB]/80 bg-white/40 lg:border-l">
+        <aside className="flex min-w-0 flex-1 flex-col border-line/80 bg-surface/40 lg:border-l">
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-8 lg:px-10 lg:py-12">
             <PreviewCard />
           </div>

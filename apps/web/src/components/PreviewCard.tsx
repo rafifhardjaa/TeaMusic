@@ -135,7 +135,7 @@ export function PreviewCard() {
         Your story card preview
       </p>
 
-      <div className="mx-auto flex w-full max-w-[430px] flex-col items-center rounded-3xl border border-line bg-white/85 px-8 py-9 text-center shadow-soft">
+      <div className="mx-auto flex w-full max-w-[430px] flex-col items-center rounded-3xl border border-line bg-surface/85 px-8 py-9 text-center shadow-soft">
         {/*
           The only moving part of the card: a full-bleed picture disc that
           turns continuously, so the spinning sheen reads like a real record
@@ -160,7 +160,7 @@ export function PreviewCard() {
         </p>
       </div>
 
-      <div className="mx-auto mt-3 w-full max-w-[430px] rounded-2xl border border-line bg-white/85 p-3 shadow-soft">
+      <div className="mx-auto mt-3 w-full max-w-[430px] rounded-2xl border border-line bg-surface/85 p-3 shadow-soft">
         <div className="flex items-center justify-between gap-2 px-1 pb-2.5">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {zodiac ? <Tag>{ZODIAC_META[zodiac].label}</Tag> : null}
@@ -180,8 +180,8 @@ export function PreviewCard() {
         {track ? (
           <SpotifyEmbed trackId={track.id} height={80} />
         ) : (
-          <div className="flex items-center gap-3 rounded-xl border border-line bg-white/85 p-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-white/75">
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface/85 p-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface/75">
               <MagicWand size={16} weight="light" className="text-ink-soft" />
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
@@ -220,7 +220,7 @@ export function PreviewCard() {
       </div>
 
       {candidates.length > 0 ? (
-        <div className="mx-auto mt-4 w-full max-w-[430px] overflow-hidden rounded-xl border border-line bg-white/85 shadow-soft">
+        <div className="mx-auto mt-4 w-full max-w-[430px] overflow-hidden rounded-xl border border-line bg-surface/85 shadow-soft">
           <ul className="hide-scrollbar max-h-52 divide-y divide-line overflow-y-auto">
             {candidates.map((candidate) => (
               <TrackRow
@@ -258,17 +258,17 @@ const VinylDisc = memo(function VinylDisc({ coverUrl }: { coverUrl: string | nul
   return (
     <div
       aria-hidden
-      className="relative h-44 w-44 shrink-0 overflow-hidden rounded-full border-4 border-white/90 shadow-[0_14px_32px_rgba(28,25,26,0.16)] motion-safe:animate-[spin_12s_linear_infinite] sm:h-48 sm:w-48"
+      className="relative h-44 w-44 shrink-0 overflow-hidden rounded-full border-4 border-line shadow-[0_14px_32px_rgba(28,25,26,0.16)] motion-safe:animate-[spin_12s_linear_infinite] sm:h-48 sm:w-48"
     >
       {coverUrl ? (
         <img src={coverUrl} alt="" className="h-full w-full rounded-full object-cover" />
       ) : (
-        <div className="h-full w-full bg-[radial-gradient(circle_at_center,#F2DCE0_0%,#E8E1DD_65%,#D6CECA_100%)]" />
+        <div className="h-full w-full bg-[radial-gradient(circle_at_center,#F2DCE0_0%,#E8E1DD_65%,#D6CECA_100%)] dark:bg-[radial-gradient(circle_at_center,#3A2A2E_0%,#2A2321_65%,#1F1A18_100%)]" />
       )}
       <div className="absolute inset-0 rounded-full bg-[repeating-radial-gradient(circle_at_center,transparent_0px,transparent_5px,rgba(28,25,26,0.12)_6px,transparent_7px)]" />
       <div className="absolute inset-0 rounded-full bg-[conic-gradient(from_45deg,transparent_0%,rgba(255,255,255,0.35)_20%,transparent_45%,rgba(255,255,255,0.25)_70%,transparent_100%)]" />
-      <div className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-white/50 bg-white/40">
-        <div className="h-5 w-5 rounded-full border-2 border-[#D8D0CC] bg-paper shadow-inner" />
+      <div className="absolute top-1/2 left-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-surface/40">
+        <div className="h-5 w-5 rounded-full border-2 border-line bg-paper shadow-inner" />
       </div>
     </div>
   );
@@ -276,7 +276,7 @@ const VinylDisc = memo(function VinylDisc({ coverUrl }: { coverUrl: string | nul
 
 function Tag({ children }: { children: ReactNode }) {
   return (
-    <span className="rounded-md border border-line bg-white/85 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-ink-soft uppercase">
+    <span className="rounded-md border border-line bg-surface/85 px-2.5 py-0.5 font-mono text-[10px] tracking-wider text-ink-soft uppercase">
       {children}
     </span>
   );

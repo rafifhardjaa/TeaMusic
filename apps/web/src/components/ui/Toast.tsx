@@ -51,7 +51,7 @@ export function Toast() {
       id="vibe-toast"
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed bottom-8 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-white/80 bg-white/75 px-5 py-3 text-ink opacity-0 shadow-soft backdrop-blur-xl"
+      className="pointer-events-none fixed bottom-8 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full border border-line bg-surface/75 px-5 py-3 text-ink opacity-0 shadow-soft backdrop-blur-xl"
     >
       <Info size={18} weight="fill" className="shrink-0" />
       <span className="text-sm font-medium">{message}</span>

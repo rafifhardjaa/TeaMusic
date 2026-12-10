@@ -2,6 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <meta name="theme-color" content="#F7F5F2" />
+    <!--
+      Blocking on purpose: resolve the theme before the first paint so a dark
+      visitor never sees a light flash. Kept in sync with src/lib/theme.ts.
+    -->
+    <script>
+      (function () {
+        try {
+          var stored = localStorage.getItem('teamusic_theme');
+          var dark =
+            stored === 'dark' ||
+            (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', dark);
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', dark ? '#141211' : '#F7F5F2');
+        } catch {
+          /* storage blocked: stay light */
+        }
+      })();
+    </script>
     <!-- Font preconnect: complete the handshake before the stylesheet is parsed. -->
     <link rel="preconnect" href="https://fonts.googleapis.com" crossorigin />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,7 +37,6 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0E0A0B" />
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta
       name="description"

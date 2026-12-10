@@ -169,7 +169,7 @@ export function Inbox({ onOpen }: { onOpen: (message: Message) => void }) {
       {status === 'error' ? <p className="mt-10 text-sm text-accent">{error}</p> : null}
 
       {status === 'ready' && messages.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-line bg-white/85 p-10 text-center shadow-soft">
+        <div className="mt-10 rounded-2xl border border-line bg-surface/85 p-10 text-center shadow-soft">
           <p className="font-serif text-xl text-ink">No whispers yet.</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-soft">
             Nothing has been sent to this name. Share your link so someone can find it.
@@ -211,7 +211,7 @@ function InboxRow({
   onVibeBack: (message: Message) => void;
 }) {
   return (
-    <div className="group rounded-2xl border border-line bg-white/85 p-5 shadow-soft transition-colors hover:border-crimson/40">
+    <div className="group rounded-2xl border border-line bg-surface/85 p-5 shadow-soft transition-colors hover:border-crimson/40">
       <div className="flex items-start gap-4">
         <button
           type="button"

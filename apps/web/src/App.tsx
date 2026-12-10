@@ -40,8 +40,8 @@ export default function App() {
           gradients instead of filter blur, so mobile scroll never pays for a
           full-viewport blur pass on every frame. Decorative. */}
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-40 -right-32 h-[520px] w-[520px] bg-[radial-gradient(circle,rgba(158,27,50,0.08)_0%,rgba(247,245,242,0)_70%)]" />
-        <div className="absolute -bottom-32 -left-32 h-[480px] w-[480px] bg-[radial-gradient(circle,rgba(229,169,180,0.18)_0%,rgba(247,245,242,0)_70%)]" />
+        <div className="absolute -top-40 -right-32 h-[520px] w-[520px] bg-[radial-gradient(circle,var(--aura-accent)_0%,transparent_70%)]" />
+        <div className="absolute -bottom-32 -left-32 h-[480px] w-[480px] bg-[radial-gradient(circle,var(--aura-rose)_0%,transparent_70%)]" />
       </div>
       <Nav />
       <ModeBanner />

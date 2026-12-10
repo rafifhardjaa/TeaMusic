@@ -18,7 +18,7 @@ const SIZES: Record<Size, string> = {
 };
 
 const ACTIVE = 'border-crimson bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)]';
-const INACTIVE = 'border-line bg-white/85 text-ink-soft hover:border-[#C9BFC3] hover:bg-white';
+const INACTIVE = 'border-line bg-surface/85 text-ink-soft hover:border-ink-faint/40 hover:bg-surface';
 
 /** One pill for every mood and zodiac filter, active or not. */
 export function FilterPill({ active, size = 'sm', className = '', children, ...rest }: Props) {

@@ -1,45 +1,86 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 /*
- * Warm Alabaster and Frosted Glass palette.
+ * Warm Alabaster and Warm Obsidian.
  *
- * Light is the brand direction now: a late-night note read in daylight, so
- * the room is warm white and the crimson stays the one deliberate accent.
- * Tokens are named for their role; card surfaces are translucent white so
- * the ambient aura behind them reads through the frost.
+ * Light is the room in daylight; dark is the same note read at night. Both
+ * keep the crimson as the one deliberate accent. Tokens are named for their
+ * role so every surface adapts without a per-component `dark:` override.
  *
- *   paper     #F7F5F2  warm alabaster page
- *   surface   white at 70%  frosted card, input, modal, dropdown
- *   border    #E6DFDB  warm hairline
- *   text      #1C191A  espresso charcoal
- *   soft      #574F52  labels and subtitles
- *   faint     #7D7377  mono metadata
- *   accent    #9E1B32  crimson, clears AA as text on alabaster
+ * Light: paper #F7F5F2, surface #FFFFFF, field #EFECE7, ink #1D1D1F,
+ *        muted #6E6A66, line #E4DDD9, accent #9E1B32.
+ * Dark:  paper #141211, surface #1E1B1A, field #262220, ink #F5F2EE,
+ *        muted #9E9892, line #2E2A28, accent #B8253F.
  *
- * The export card is the one surface that stays dark: StoryCard pins its
- * own literal values so the downloaded image never follows this theme.
+ * `--accent-text` is a lighter crimson in dark: #B8253F is a fill, not a
+ * text colour, and fails AA against #141211. Fills keep the brief's value.
+ *
+ * The export card is the one surface that stays fixed: StoryCard pins its
+ * own literal values so the downloaded image never follows the theme.
  */
-@theme {
-  --color-ink: #1c191a;
-  --color-ink-soft: #574f52;
-  --color-ink-faint: #7d7377;
-  --color-line: #e6dfdb;
-  /* Inputs and unselected pills are frosted white, one step above the page. */
-  --color-field: rgb(255 255 255 / 0.75);
-  --color-accent: #9e1b32;
-  --color-paper: #f7f5f2;
-  --color-paper-alt: rgb(255 255 255 / 0.7);
-  --color-crimson: #9e1b32;
-  --color-crimson-hover: #b5203b;
+:root {
+  color-scheme: light;
+
+  --paper: #f7f5f2;
+  --surface: #ffffff;
+  --field: #efece7;
+  --ink: #1d1d1f;
+  --muted: #6e6a66;
+  --line: #e4ddd9;
+  --accent-fill: #9e1b32;
+  --accent-fill-hover: #b5203b;
+  --accent-text: #9e1b32;
+  --focus-ring: rgb(158 27 50 / 0.15);
+  --aura-accent: rgba(158, 27, 50, 0.08);
+  --aura-rose: rgba(229, 169, 180, 0.18);
+  --glow-accent: rgba(158, 27, 50, 0.28);
+  --elev-soft: 0 8px 30px rgb(28 25 26 / 0.06);
+  --elev-lift: 0 12px 40px rgb(28 25 26 / 0.1);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --paper: #141211;
+  --surface: #1e1b1a;
+  --field: #262220;
+  --ink: #f5f2ee;
+  --muted: #9e9892;
+  --line: #2e2a28;
+  --accent-fill: #b8253f;
+  --accent-fill-hover: #cb3553;
+  --accent-text: #e58a9a;
+  --focus-ring: rgb(184 37 63 / 0.28);
+  --aura-accent: rgba(184, 37, 63, 0.16);
+  --aura-rose: rgba(120, 40, 55, 0.28);
+  --glow-accent: rgba(184, 37, 63, 0.34);
+  --elev-soft: 0 8px 30px rgb(0 0 0 / 0.45);
+  --elev-lift: 0 12px 40px rgb(0 0 0 / 0.55);
+}
+
+@theme inline {
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--muted);
+  --color-ink-faint: var(--muted);
+  --color-line: var(--line);
+  /* Inputs and unselected pills sit one step above the page. */
+  --color-field: var(--field);
+  --color-accent: var(--accent-text);
+  --color-paper: var(--paper);
+  --color-paper-alt: var(--field);
+  --color-surface: var(--surface);
+  --color-crimson: var(--accent-fill);
+  --color-crimson-hover: var(--accent-fill-hover);
 
   --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-serif: 'Playfair Display', ui-serif, Georgia, serif;
   --font-handwriting: 'Caveat', ui-serif, cursive;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
-  /* Elevation on alabaster is soft and warm, never a floating drop shadow. */
-  --shadow-soft: 0 8px 30px rgb(28 25 26 / 0.06);
-  --shadow-lift: 0 12px 40px rgb(28 25 26 / 0.1);
+  --shadow-soft: var(--elev-soft);
+  --shadow-lift: var(--elev-lift);
 }
 
 /*
@@ -72,9 +113,12 @@
   }
 
   body {
-    background-color: var(--color-paper);
-    color: var(--color-ink);
+    background-color: var(--paper);
+    color: var(--ink);
     font-family: var(--font-sans);
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
   }
 
   button:not(:disabled),
@@ -103,24 +147,24 @@
   }
 
   ::selection {
-    background-color: var(--color-crimson);
+    background-color: var(--accent-fill);
     color: #ffffff;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
+    outline: 2px solid var(--accent-text);
     outline-offset: 2px;
   }
 
-  /* A crisp translucent field that firms up to white on focus. The blur lives
+  /* A crisp field that firms up to the card surface on focus. The blur lives
      on the sticky nav and the modal only, so scrolling a form never recomposes
      a stack of backdrop filters. */
   .field {
     width: 100%;
-    border: 1px solid var(--color-line);
-    background-color: rgb(255 255 255 / 0.85);
+    border: 1px solid var(--line);
+    background-color: var(--field);
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.02);
-    color: var(--color-ink);
+    color: var(--ink);
     transition:
       border-color 0.2s ease,
       background-color 0.2s ease,
@@ -128,14 +172,14 @@
   }
 
   .field::placeholder {
-    color: var(--color-ink-faint);
+    color: var(--muted);
   }
 
   .field:focus {
     outline: none;
-    border-color: var(--color-crimson);
-    background-color: #ffffff;
-    box-shadow: 0 0 0 4px rgb(158 27 50 / 0.15);
+    border-color: var(--accent-fill);
+    background-color: var(--surface);
+    box-shadow: 0 0 0 4px var(--focus-ring);
   }
 
   /* Horizontal scrollers used by the zodiac rail. */
@@ -147,7 +191,6 @@
   .hide-scrollbar::-webkit-scrollbar {
     display: none;
   }
-
 }
 
 @layer components {
@@ -157,12 +200,16 @@
     line-height: 1.4;
     text-transform: uppercase;
     letter-spacing: 0.12em;
-    color: var(--color-ink-faint);
+    color: var(--muted);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  body {
+    transition: none;
   }
 }

@@ -27,24 +27,24 @@ export function VibeOfTheDay({ onUse }: { onUse: () => void }) {
   return (
     <section
       aria-labelledby="vibe-of-day-heading"
-      className="relative overflow-hidden rounded-[1.5rem] border border-[#E4DDD9] bg-white/85 p-5 text-ink shadow-[0_8px_30px_rgba(28,25,26,0.06)] sm:p-8"
+      className="relative overflow-hidden rounded-[1.5rem] border border-line bg-surface/85 p-5 text-ink shadow-soft sm:p-8"
     >
       {/* A corner of crimson light, the only glow this card spends. */}
       <div
         aria-hidden
         className="pointer-events-none absolute -top-24 -right-16 h-64 w-64 rounded-full"
-        style={{ background: 'radial-gradient(circle, rgba(158,27,50,0.28), transparent 70%)' }}
+        style={{ background: 'radial-gradient(circle, var(--glow-accent), transparent 70%)' }}
       />
       <div className="relative flex flex-wrap items-center justify-between gap-4 sm:gap-6">
         <div>
-          <p className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-ink/55 uppercase">
+          <p className="flex items-center gap-2 font-mono text-[10px] tracking-widest text-ink-soft uppercase">
             <Sparkle size={13} weight="light" />
             Vibe of the day
           </p>
           <h2 id="vibe-of-day-heading" className="mt-2 font-serif text-xl font-bold sm:text-2xl">
             {ZODIAC_META[vibe.zodiac].label} energy, {MOOD_META[vibe.mood].label.toLowerCase()} mood
           </h2>
-          <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-ink/70 sm:text-sm">
+          <p className="mt-2 max-w-sm text-[13px] leading-relaxed text-ink-soft sm:text-sm">
             {ZODIAC_META[vibe.zodiac].blurb} {MOOD_META[vibe.mood].blurb}
           </p>
         </div>

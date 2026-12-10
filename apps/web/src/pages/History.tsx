@@ -62,7 +62,7 @@ export function History() {
       <h1 className="mt-4 max-w-2xl font-serif text-3xl leading-tight text-ink md:text-5xl">History</h1>
       <p className="mt-4 max-w-xl text-ink-soft">Each link expires seven days after it was created. Copy one before it does if you still need it.</p>
 
-      <ul className="mt-10 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white/85 shadow-soft">
+      <ul className="mt-10 divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface/85 shadow-soft">
         {entries.map((entry) => (
           <li key={entry.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:flex-nowrap">
             <div className="min-w-0">

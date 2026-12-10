@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { Coffee, Heart, List, X } from '@phosphor-icons/react';
+import { Coffee, Heart, List, Moon, Sun, X } from '@phosphor-icons/react';
+import { useTheme } from '../lib/theme';
 
 const LINKS = [
   { to: '/', label: 'Create' },
@@ -12,6 +13,7 @@ const LINKS = [
 ];
 
 export function Nav() {
+  const { theme, toggle } = useTheme();
   const [open, setOpen] = useState(false);
   const location = useLocation();
   const barRef = useRef<HTMLElement>(null);
@@ -62,7 +64,7 @@ export function Nav() {
           </span>
         </NavLink>
 
-        <div className="flex shrink-0 items-center gap-3 sm:gap-6">
+        <div className="flex shrink-0 items-center gap-2 sm:gap-6">
           <div className="hidden items-center gap-8 text-sm font-medium md:flex">
             {LINKS.map((link) => (
               <NavLink
@@ -85,16 +87,32 @@ export function Nav() {
             href="https://saweria.co/lazycodix"
             target="_blank"
             rel="noreferrer"
-            className="flex items-center gap-2 rounded-full border border-line bg-white/75 px-4 py-1.5 text-xs font-medium text-ink backdrop-blur-md transition-colors hover:border-crimson/50"
+            aria-label="Donate"
+            className="flex items-center gap-2 rounded-full border border-line bg-surface/75 px-3 py-1.5 text-xs font-medium text-ink backdrop-blur-md transition-colors hover:border-crimson/50 sm:px-4"
           >
             <Heart size={14} weight="fill" className="text-crimson" />
-            Donate
-            <Coffee size={14} weight="light" className="text-ink-soft" />
+            {/* Below sm the label would crowd the theme and menu buttons. */}
+            <span className="hidden sm:inline">Donate</span>
+            <Coffee size={14} weight="light" className="hidden text-ink-soft sm:block" />
           </a>
 
           <button
             type="button"
-            className="-mr-2 rounded-full p-2 text-ink transition-colors hover:bg-white/70 md:hidden"
+            onClick={toggle}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line bg-surface/75 text-ink-soft backdrop-blur-md transition-colors hover:border-crimson/50 hover:text-ink"
+            aria-label="Toggle theme"
+            title={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+          >
+            {theme === 'dark' ? (
+              <Sun size={18} weight="light" aria-hidden />
+            ) : (
+              <Moon size={18} weight="light" aria-hidden />
+            )}
+          </button>
+
+          <button
+            type="button"
+            className="-mr-2 rounded-full p-2 text-ink transition-colors hover:bg-surface/70 md:hidden"
             aria-expanded={open}
             aria-controls="nav-menu"
             aria-label={open ? 'Close menu' : 'Open menu'}
