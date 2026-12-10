@@ -121,7 +121,7 @@ check('is idempotent — reapplying changes nothing', () => {
 });
 
 check('index.html ships the default card the crawlers fall back to', () => {
-  assert.ok(html.includes('https://teamusic.my.id/og-default.png'), 'og:image must be absolute');
+  assert.ok(html.includes('https://teamusic.my.id/og-default-v2.jpeg'), 'og:image must be absolute');
   assert.ok(html.includes('rel="canonical" href="https://teamusic.my.id/"'));
   assert.ok(html.includes('max-image-preview:large'));
   assert.ok(html.includes('content="summary_large_image"'));
