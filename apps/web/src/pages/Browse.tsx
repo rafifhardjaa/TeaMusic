@@ -185,7 +185,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
       </div>
 
       {showFilters ? (
-        <div className="mt-8 space-y-5 rounded-2xl border border-white/80 bg-white/65 p-5 shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl">
+        <div className="mt-8 space-y-5 rounded-2xl border border-[#E4DDD9] bg-white/85 p-5 shadow-[0_8px_30px_rgba(28,25,26,0.06)]">
           <div>
             <MetaLabel>Mood</MetaLabel>
             <div className="mt-3 flex flex-wrap gap-2">
@@ -199,7 +199,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
                     aria-pressed={active}
                     onClick={() => setMood(active ? null : option)}
                     className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active ? 'border-crimson bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)]' : 'border-[#E4DDD9] bg-white/60 text-[#4A4245] backdrop-blur-md hover:border-[#C9BFC3] hover:bg-white'
+                      active ? 'border-crimson bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)]' : 'border-[#E4DDD9] bg-white/85 text-[#4A4245] hover:border-[#C9BFC3] hover:bg-white'
                     }`}
                   >
                     {Glyph ? <Glyph size={13} weight="light" /> : null}
@@ -222,7 +222,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
                     aria-pressed={active}
                     onClick={() => setZodiac(active ? null : option)}
                     className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
-                      active ? 'border-crimson bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)]' : 'border-[#E4DDD9] bg-white/60 text-[#4A4245] backdrop-blur-md hover:border-[#C9BFC3] hover:bg-white'
+                      active ? 'border-crimson bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)]' : 'border-[#E4DDD9] bg-white/85 text-[#4A4245] hover:border-[#C9BFC3] hover:bg-white'
                     }`}
                   >
                     {ZODIAC_META[option].label}
@@ -278,7 +278,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
               <button
                 type="button"
                 onClick={() => onOpen(message)}
-                className="group flex h-full w-full min-w-0 flex-col justify-between gap-4 rounded-2xl border border-white/80 bg-white/65 p-5 text-left shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl transition-colors duration-200 hover:border-[#9E1B32]/50"
+                className="group flex h-full w-full min-w-0 flex-col justify-between gap-4 rounded-2xl border border-[#E4DDD9] bg-white/85 p-5 text-left shadow-[0_8px_30px_rgba(28,25,26,0.06)] transition-colors duration-200 hover:border-[#9E1B32]/50"
               >
                 <span className="inline-flex w-fit items-center rounded-full border border-line bg-field px-3 py-1 font-mono text-[11px] text-ink-soft">
                   To: {message.recipient}
@@ -303,7 +303,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
       ) : null}
 
       {listStatus === 'ready' && hasBase && filtered.length === 0 && filtersActive ? (
-        <div className="mt-8 rounded-2xl border border-white/80 bg-white/65 shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl p-8 text-center">
+        <div className="mt-8 rounded-2xl border border-[#E4DDD9] bg-white/85 shadow-[0_8px_30px_rgba(28,25,26,0.06)] p-8 text-center">
           <p className="font-serif text-lg text-ink">No whispers match those filters.</p>
           <Button variant="secondary" onClick={() => { setMood(null); setZodiac(null); }} className="mt-4">
             Clear filters
@@ -312,7 +312,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
       ) : null}
 
       {listStatus === 'ready' && hasSearched && !exploring && results.length === 0 ? (
-        <div className="mt-10 rounded-2xl border border-white/80 bg-white/65 shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl p-10 text-center">
+        <div className="mt-10 rounded-2xl border border-[#E4DDD9] bg-white/85 shadow-[0_8px_30px_rgba(28,25,26,0.06)] p-10 text-center">
           <p className="font-serif text-xl text-ink">No messages found for this name.</p>
           <p className="mx-auto mt-2 max-w-sm text-sm text-ink-soft">
             Check the spelling or try a different name.

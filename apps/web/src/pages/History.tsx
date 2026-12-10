@@ -61,7 +61,7 @@ export function History() {
       <h1 className="mt-4 max-w-2xl font-serif text-3xl leading-tight text-ink md:text-5xl">History</h1>
       <p className="mt-4 max-w-xl text-ink-soft">Each link expires seven days after it was created. Copy one before it does if you still need it.</p>
 
-      <ul className="mt-10 divide-y divide-line overflow-hidden rounded-2xl border border-white/80 bg-white/65 shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl">
+      <ul className="mt-10 divide-y divide-line overflow-hidden rounded-2xl border border-[#E4DDD9] bg-white/85 shadow-[0_8px_30px_rgba(28,25,26,0.06)]">
         {entries.map((entry) => (
           <li key={entry.id} className="flex flex-wrap items-center justify-between gap-4 px-5 py-4 sm:flex-nowrap">
             <div className="min-w-0">
@@ -78,7 +78,7 @@ export function History() {
               className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-4 py-2 text-xs font-medium transition-colors ${
                 copiedId === entry.id
                   ? 'border-crimson bg-crimson text-white'
-                  : 'border-[#E4DDD9] bg-white/75 text-[#1C191A] backdrop-blur-md hover:border-[#9E1B32]/40 hover:bg-white'
+                  : 'border-[#E4DDD9] bg-white/85 text-[#1C191A] hover:border-[#9E1B32]/40 hover:bg-white'
               }`}
               aria-label="Copy link"
             >

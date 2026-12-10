@@ -161,7 +161,7 @@ export function Home() {
           </div>
         </section>
 
-        <aside className="flex min-w-0 flex-1 flex-col border-[#E6DFDB]/80 bg-white/35 backdrop-blur-sm lg:border-l">
+        <aside className="flex min-w-0 flex-1 flex-col border-[#E6DFDB]/80 bg-white/40 lg:border-l">
           <div className="flex flex-1 flex-col items-center justify-center px-6 py-8 lg:px-10 lg:py-12">
             <PreviewCard />
           </div>

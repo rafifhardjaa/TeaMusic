@@ -114,12 +114,13 @@
     outline-offset: 2px;
   }
 
-  /* A frosted field that firms up to white on focus. */
+  /* A crisp translucent field that firms up to white on focus. The blur lives
+     on the sticky nav and the modal only, so scrolling a form never recomposes
+     a stack of backdrop filters. */
   .field {
     width: 100%;
     border: 1px solid var(--color-line);
-    background-color: var(--color-field);
-    backdrop-filter: blur(12px);
+    background-color: rgb(255 255 255 / 0.85);
     box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.02);
     color: var(--color-ink);
     transition:

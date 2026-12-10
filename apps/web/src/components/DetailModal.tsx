@@ -166,11 +166,20 @@ export function DetailModal({ message, onClose }: Props) {
     navigate('/');
   }
 
+  /**
+   * The 1920px export card is mounted only while an export runs, so it cannot
+   * cost the page a paint while someone scrolls. One frame is enough for React
+   * to mount it before the capture reads the node.
+   */
+  const mountForExport = () => new Promise<void>((resolve) => setTimeout(resolve, 120));
+
   async function handleDownload() {
-    if (!message || !storyRef.current) return;
+    if (!message) return;
     setBusy('download');
     setFeedback(null);
+    await mountForExport();
     try {
+      if (!storyRef.current) throw new Error('missing export card');
       await downloadStoryCard(storyRef.current, message.recipient);
       setFeedback('Image saved');
     } catch {
@@ -181,10 +190,12 @@ export function DetailModal({ message, onClose }: Props) {
   }
 
   async function handleShareStory() {
-    if (!message || !storyRef.current) return;
+    if (!message) return;
     setBusy('share');
     setFeedback(null);
+    await mountForExport();
     try {
+      if (!storyRef.current) throw new Error('missing export card');
       const result = await shareStoryImage(storyRef.current, message);
       if (result === 'downloaded') {
         showToast('Story card saved — upload to Instagram Story and add the song sticker');
@@ -255,14 +266,17 @@ export function DetailModal({ message, onClose }: Props) {
 
           {feedback ? <MetaLabel className="block">{feedback}</MetaLabel> : null}
 
-          {/* Zero-footprint clip: the 1920px export card must not add scroll
-              height inside the dialog (or the page behind it). */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none fixed top-0 left-0 -z-50 h-0 w-0 overflow-hidden opacity-0"
-          >
-            <StoryCard key={message.id} ref={storyRef} message={message} />
-          </div>
+          {/* Zero-footprint clip, mounted only during an export: the 1920px
+              card must not add scroll height or a background paint while the
+              dialog is open. */}
+          {busy ? (
+            <div
+              aria-hidden="true"
+              className="pointer-events-none fixed top-0 left-0 -z-50 h-0 w-0 overflow-hidden opacity-0 [contain:layout_paint]"
+            >
+              <StoryCard key={message.id} ref={storyRef} message={message} />
+            </div>
+          ) : null}
         </div>
       ) : null}
     </Modal>
@@ -294,18 +308,15 @@ function NowPlayingCard({
   const frameRef = useRef<HTMLIFrameElement>(null);
   const lyricsContainerRef = useRef<HTMLDivElement>(null);
   const activeLineRef = useRef<HTMLButtonElement>(null);
-  // Mobile embeds post an isPaused:false update before audio buffering ends, so
-  // the clock only starts once a real position proves playback is underway.
-  const hasConfirmedAudioStartRef = useRef(false);
-  // Seeded on the first confirmed position; a zero start keeps Date.now out of
-  // render and stays stable across StrictMode passes.
+  // Spotify throttles its clock, so each reported position becomes a wall-clock
+  // anchor that is advanced locally between updates. A zero start is a real
+  // start, which is what keeps the first line from freezing.
   const syncAnchorRef = useRef({ basePositionMs: 0, wallTimeMs: 0 });
   const [positionMs, setPositionMs] = useState(0);
   const [isPaused, setIsPaused] = useState(true);
   const [manualLineIndex, setManualLineIndex] = useState<number | null>(null);
   const [manualOffsetMs, setManualOffsetMs] = useState(0);
   const [isPreviewClip, setIsPreviewClip] = useState(false);
-  const [hasPlayback, setHasPlayback] = useState(false);
   const [expanded, setExpanded] = useState(false);
 
   const hasSyncedLyrics = lines.some((line) => line.timeMs !== null);
@@ -348,26 +359,24 @@ function NowPlayingCard({
       }
       if (type !== 'playback_update') return;
 
-      setIsPaused(
-        typeof payload?.isPaused === 'boolean' ? payload.isPaused : Boolean(payload?.isPaused),
-      );
-      if (typeof payload?.duration === 'number') {
-        setIsPreviewClip(payload.duration > 0 && payload.duration <= 31_000);
-      }
-      if (typeof payload?.position !== 'number') return;
+      setIsPaused(Boolean(payload?.isPaused));
 
-      // The first few seconds of a mobile autoplay can be reported at 0:00
-      // while the buffer fills, so the anchor waits for progress. A later 0 is
-      // a genuine replay or seek and re-locks the clock at the start.
-      if (payload.position > 0) {
-        hasConfirmedAudioStartRef.current = true;
+      // Some clients post seconds instead of milliseconds. A duration below
+      // 1000 can only be seconds, so both fields are scaled together.
+      let position = typeof payload?.position === 'number' ? payload.position : null;
+      let duration = typeof payload?.duration === 'number' ? payload.duration : null;
+      if (duration !== null && duration > 0 && duration < 1000) {
+        duration *= 1000;
+        if (position !== null) position *= 1000;
       }
-      if (hasConfirmedAudioStartRef.current) {
-        syncAnchorRef.current = { basePositionMs: payload.position, wallTimeMs: Date.now() };
-        setPositionMs(payload.position);
+      if (duration !== null) {
+        setIsPreviewClip(duration > 0 && duration <= 31_000);
+      }
+      if (position !== null) {
+        syncAnchorRef.current = { basePositionMs: position, wallTimeMs: Date.now() };
+        setPositionMs(position);
       }
       setManualLineIndex(null);
-      setHasPlayback(true);
     };
 
     window.addEventListener('message', onMessage);
@@ -378,16 +387,20 @@ function NowPlayingCard({
   // audible, which matters when a 30 second preview starts mid-song.
   const effectivePositionMs = Math.max(0, positionMs + manualOffsetMs);
 
-  // The last line due at the effective position, defaulting to the first.
-  let syncedActiveIndex = 0;
+  // The last line due at the effective position. Before the first timestamp the
+  // first line is highlighted as soon as playback has started, so the list
+  // never sits entirely dim while the clock runs.
+  let syncedActiveIndex = -1;
   for (let i = 0; i < lines.length; i += 1) {
     const at = lines[i]?.timeMs;
     if (at !== null && at !== undefined && at <= effectivePositionMs) syncedActiveIndex = i;
   }
+  if (syncedActiveIndex === -1 && !isPaused && lines.length > 0) syncedActiveIndex = 0;
   const activeLine = manualLineIndex ?? syncedActiveIndex;
 
   const readAnchor = useCallback(() => {
     const { basePositionMs, wallTimeMs } = syncAnchorRef.current;
+    if (!wallTimeMs) return;
     setPositionMs(Math.max(0, basePositionMs + (Date.now() - wallTimeMs)));
   }, []);
 
@@ -395,20 +408,18 @@ function NowPlayingCard({
   // advanced by wall-clock time. A new message re-anchors it, which keeps the
   // highlight drift-free without accumulating timer error.
   useEffect(() => {
-    if (isPaused || !hasPlayback || !hasSyncedLyrics) return;
-    const timer = setInterval(() => {
-      if (hasConfirmedAudioStartRef.current) readAnchor();
-    }, 100);
+    if (isPaused) return;
+    const tick = () => readAnchor();
+    tick();
+    const timer = setInterval(tick, 100);
     return () => clearInterval(timer);
-  }, [hasPlayback, hasSyncedLyrics, isPaused, readAnchor]);
+  }, [isPaused, readAnchor]);
 
   // Mobile browsers throttle timers in a backgrounded tab, so the clock is
   // re-read from the anchor the moment the page comes back to the foreground.
   useEffect(() => {
     const onVisibility = () => {
-      if (document.visibilityState === 'visible' && hasConfirmedAudioStartRef.current) {
-        readAnchor();
-      }
+      if (document.visibilityState === 'visible') readAnchor();
     };
     document.addEventListener('visibilitychange', onVisibility);
     return () => document.removeEventListener('visibilitychange', onVisibility);
@@ -457,12 +468,29 @@ function NowPlayingCard({
 
       {lines.length ? (
         <div className="border-t border-white/10 px-5 pt-3.5 pb-4">
-          <div className="mb-2.5 flex items-center gap-2">
-            <span className="shrink-0 text-[11px] font-bold tracking-wider text-white/75 uppercase">
-              Lyrics
-            </span>
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <span className="shrink-0 text-[11px] font-bold tracking-wider text-white/75 uppercase">
+                Lyrics
+              </span>
+              {!isPaused && hasSyncedLyrics ? (
+                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/70 normal-case">
+                  <Waveform size={13} className="text-white/80" />
+                  Synced
+                </span>
+              ) : (
+                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/60 normal-case">
+                  <PlayCircle
+                    size={13}
+                    weight="fill"
+                    className="shrink-0 animate-pulse text-white/75 motion-reduce:animate-none"
+                  />
+                  Paused
+                </span>
+              )}
+            </div>
 
-            <div className="flex shrink-0 items-center gap-1">
+            <div className="ml-auto flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setManualOffsetMs((value) => value - 500)}
@@ -492,45 +520,20 @@ function NowPlayingCard({
                   Reset
                 </button>
               ) : null}
+              <button
+                type="button"
+                onClick={() => setExpanded((value) => !value)}
+                aria-expanded={expanded}
+                aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40 md:h-7 md:w-7"
+              >
+                {expanded ? (
+                  <ArrowsInSimple size={14} weight="bold" />
+                ) : (
+                  <ArrowsOutSimple size={14} weight="bold" />
+                )}
+              </button>
             </div>
-
-            <div className="flex min-w-0 flex-1 justify-end">
-              {isPaused ? (
-                <span className="flex min-w-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/60 normal-case">
-                  <PlayCircle
-                    size={13}
-                    weight="fill"
-                    className="shrink-0 animate-pulse text-white/75"
-                  />
-                  <span className="truncate">
-                    {hasSyncedLyrics
-                      ? hasPlayback
-                        ? 'Tap play above to sync lyrics'
-                        : 'Starting playback...'
-                      : 'Tap play above to listen'}
-                  </span>
-                </span>
-              ) : hasSyncedLyrics ? (
-                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/70 normal-case">
-                  <Waveform size={13} className="text-white/80" />
-                  Synced
-                </span>
-              ) : null}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setExpanded((value) => !value)}
-              aria-expanded={expanded}
-              aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40 md:h-7 md:w-7"
-            >
-              {expanded ? (
-                <ArrowsInSimple size={14} weight="bold" />
-              ) : (
-                <ArrowsOutSimple size={14} weight="bold" />
-              )}
-            </button>
           </div>
 
           {hasSyncedLyrics && isPreviewClip ? (

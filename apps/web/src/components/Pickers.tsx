@@ -13,7 +13,7 @@ function pillClass(active: boolean) {
   return `min-h-11 shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-medium transition-colors sm:min-h-0 ${
     active
       ? 'border-crimson bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)]'
-      : 'border-[#E4DDD9] bg-white/60 text-[#4A4245] backdrop-blur-md hover:border-[#C9BFC3] hover:bg-white'
+      : 'border-[#E4DDD9] bg-white/85 text-[#4A4245] hover:border-[#C9BFC3] hover:bg-white'
   }`;
 }
 

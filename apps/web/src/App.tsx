@@ -36,10 +36,12 @@ export default function App() {
   // card). Clip restrains the x-axis without creating one.
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip">
-      {/* Ambient aura: the warm light the frosted surfaces blur. Decorative. */}
+      {/* Ambient aura: the warm light the frosted surfaces blur. Pure radial
+          gradients instead of filter blur, so mobile scroll never pays for a
+          full-viewport blur pass on every frame. Decorative. */}
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-40 -right-32 h-[520px] w-[520px] rounded-full bg-[#9E1B32]/[0.08] blur-[120px]" />
-        <div className="absolute -bottom-32 -left-32 h-[480px] w-[480px] rounded-full bg-[#E5A9B4]/[0.18] blur-[110px]" />
+        <div className="absolute -top-40 -right-32 h-[520px] w-[520px] bg-[radial-gradient(circle,rgba(158,27,50,0.08)_0%,rgba(247,245,242,0)_70%)]" />
+        <div className="absolute -bottom-32 -left-32 h-[480px] w-[480px] bg-[radial-gradient(circle,rgba(229,169,180,0.18)_0%,rgba(247,245,242,0)_70%)]" />
       </div>
       <Nav />
       <ModeBanner />

@@ -46,13 +46,17 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
   }
 
   async function handleDownloadImage() {
-    if (!storyRef.current) return;
     setBusy('download-image');
     setFeedback(null);
+    // The export card mounts only for this capture, so give React a frame.
+    await new Promise<void>((resolve) => setTimeout(resolve, 120));
     try {
+      if (!storyRef.current) throw new Error('missing export card');
       const result = await downloadStoryImage(storyRef.current, message);
       if (result === 'downloaded') setFeedback('Image saved');
       else if (result === 'failed') setFeedback('Could not render the image');
+    } catch {
+      setFeedback('Could not render the image');
     } finally {
       setBusy(null);
     }
@@ -63,7 +67,7 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
   }
 
   return (
-    <div className="rounded-[1.5rem] border border-white/80 bg-white/65 p-6 shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl sm:p-8">
+    <div className="rounded-[1.5rem] border border-[#E4DDD9] bg-white/85 p-6 shadow-[0_8px_30px_rgba(28,25,26,0.06)] sm:p-8">
       <div className="flex items-center gap-3">
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-crimson text-white">
           <Check size={18} weight="bold" />
@@ -74,7 +78,7 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
         </div>
       </div>
 
-      <div className="mt-6 flex items-center gap-4 rounded-2xl border border-line bg-white/60 backdrop-blur-md p-4">
+      <div className="mt-6 flex items-center gap-4 rounded-2xl border border-line bg-white/85 p-4">
         <CoverArt src={message.coverUrl} alt="" className="h-16 w-16 shrink-0" />
         <div className="min-w-0 flex-1">
           <MetaLabel>A song for {message.recipient}</MetaLabel>
@@ -84,13 +88,13 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
       </div>
 
       {/* Share link row — the artefact the whole product hands out. */}
-      <div className="mt-5 flex items-center gap-2 rounded-xl border border-line bg-white/60 backdrop-blur-md p-2 pl-4">
+      <div className="mt-5 flex items-center gap-2 rounded-xl border border-line bg-white/85 p-2 pl-4">
         <span className="min-w-0 flex-1 truncate font-mono text-xs text-ink-soft">{shareUrl}</span>
         <button
           type="button"
           onClick={() => void copyLink()}
           className={`inline-flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium transition-colors ${
-            copied ? 'bg-crimson text-white' : 'border border-[#E4DDD9] bg-white/75 text-[#1C191A] backdrop-blur-md hover:border-[#9E1B32]/40 hover:bg-white'
+            copied ? 'bg-crimson text-white' : 'border border-[#E4DDD9] bg-white/85 text-[#1C191A] hover:border-[#9E1B32]/40 hover:bg-white'
           }`}
           aria-label="Copy share link"
         >
@@ -124,14 +128,16 @@ export function SentCard({ message, onAnother }: { message: Message; onAnother: 
         {feedback ? <MetaLabel className="text-ink-soft">{feedback}</MetaLabel> : null}
       </div>
 
-      {/* Offscreen export target in a zero-footprint clip, same parking as the
-          detail modal, so the 1920px card never stretches the page. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none fixed top-0 left-0 -z-50 h-0 w-0 overflow-hidden opacity-0"
-      >
-        <StoryCard message={message} ref={storyRef} />
-      </div>
+      {/* Offscreen export target in a zero-footprint clip, mounted only while a
+          download runs, so the 1920px card never stretches or repaints the page. */}
+      {busy ? (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed top-0 left-0 -z-50 h-0 w-0 overflow-hidden opacity-0 [contain:layout_paint]"
+        >
+          <StoryCard message={message} ref={storyRef} />
+        </div>
+      ) : null}
     </div>
   );
 }

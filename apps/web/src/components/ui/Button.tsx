@@ -11,7 +11,7 @@ const VARIANTS: Record<Variant, string> = {
   primary:
     'bg-crimson text-white shadow-[0_10px_25px_rgba(158,27,50,0.22)] hover:bg-crimson-hover hover:shadow-[0_10px_25px_rgba(181,32,59,0.3)]',
   secondary:
-    'border border-[#E4DDD9] bg-white/60 text-ink backdrop-blur-md hover:border-[#9E1B32]/40 hover:bg-white',
+    'border border-[#E4DDD9] bg-white/85 text-ink hover:border-[#9E1B32]/40 hover:bg-white',
   ghost: 'bg-transparent text-ink-soft hover:text-ink',
 };
 

@@ -27,7 +27,7 @@ export function VibeOfTheDay({ onUse }: { onUse: () => void }) {
   return (
     <section
       aria-labelledby="vibe-of-day-heading"
-      className="relative overflow-hidden rounded-[1.5rem] border border-white/80 bg-white/65 p-5 text-ink shadow-[0_8px_30px_rgba(28,25,26,0.06)] backdrop-blur-xl sm:p-8"
+      className="relative overflow-hidden rounded-[1.5rem] border border-[#E4DDD9] bg-white/85 p-5 text-ink shadow-[0_8px_30px_rgba(28,25,26,0.06)] sm:p-8"
     >
       {/* A corner of crimson light, the only glow this card spends. */}
       <div

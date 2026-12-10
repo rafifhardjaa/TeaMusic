@@ -65,7 +65,7 @@ export const LatestWhispers = memo(function LatestWhispers({ onOpen }: Props) {
       {status === 'idle' || status === 'loading' ? <RowSkeleton /> : null}
 
       {status === 'ready' && row.length > 0 ? (
-        <div className="group/marquee relative overflow-hidden">
+        <div className="group/marquee relative isolate overflow-hidden [contain:layout_paint]">
           <div
             aria-hidden
             className="pointer-events-none absolute inset-y-0 left-0 z-10 w-12 bg-linear-to-r from-[#F7F5F2] to-transparent"
@@ -76,7 +76,7 @@ export const LatestWhispers = memo(function LatestWhispers({ onOpen }: Props) {
           />
 
           <div
-            className="flex w-max will-change-transform [backface-visibility:hidden] group-hover/marquee:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-safe:animate-[whisper-marquee_28s_linear_infinite]"
+            className="flex w-max [transform:translate3d(0,0,0)] will-change-transform [backface-visibility:hidden] group-hover/marquee:[animation-play-state:paused] focus-within:[animation-play-state:paused] motion-safe:animate-[whisper-marquee_30s_linear_infinite]"
             style={paused ? { animationPlayState: 'paused' } : undefined}
           >
             <CardList items={row} onOpen={onOpen} />
@@ -133,7 +133,7 @@ const WhisperCard = memo(function WhisperCard({
       type="button"
       tabIndex={duplicate ? -1 : 0}
       onClick={() => onOpen(message)}
-      className="flex min-h-[148px] w-[300px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-[#E4DDD9] bg-white/90 p-3.5 text-left shadow-[0_6px_20px_rgba(28,25,26,0.05)] transition-colors hover:border-[#9E1B32]/50 sm:w-[320px]"
+      className="flex min-h-[148px] w-[300px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-[#E4DDD9] bg-white/95 p-3.5 text-left shadow-[0_6px_20px_rgba(28,25,26,0.05)] transition-colors hover:border-[#9E1B32]/50 sm:w-[320px]"
     >
       <span className="block truncate font-mono text-[10px] tracking-wider text-ink-soft uppercase">
         To: {message.recipient}
