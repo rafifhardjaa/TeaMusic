@@ -5,18 +5,12 @@ import {
   ArrowSquareOut,
   ArrowsInSimple,
   ArrowsOutSimple,
-  Crosshair,
   DownloadSimple,
-  InstagramLogo,
-  Minus,
   Pause,
   Play,
-  PlayCircle,
-  Plus,
   ShareNetwork,
-  Waveform,
 } from '@phosphor-icons/react';
-import { downloadStoryCard, shareMessage, shareStoryImage } from '../lib/share';
+import { downloadStoryCard, shareMessage } from '../lib/share';
 import { useCoverColor } from '../lib/coverColor';
 import { useToast } from '../store/toast';
 import { MOOD_META, ZODIAC_META } from '../lib/constants';
@@ -49,7 +43,7 @@ interface Props {
 
 export function DetailModal({ message, onClose }: Props) {
   const navigate = useNavigate();
-  const [busy, setBusy] = useState<'download' | 'share' | null>(null);
+  const [busy, setBusy] = useState<'download' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
   const storyRef = useRef<HTMLDivElement>(null);
   const stop = useAudioStore((state) => state.stop);
@@ -193,24 +187,6 @@ export function DetailModal({ message, onClose }: Props) {
     }
   }
 
-  async function handleShareStory() {
-    if (!message) return;
-    setBusy('share');
-    setFeedback(null);
-    await mountForExport();
-    try {
-      if (!storyRef.current) throw new Error('missing export card');
-      const result = await shareStoryImage(storyRef.current, message);
-      if (result === 'downloaded') {
-        showToast('Story card saved — upload to Instagram Story and add the song sticker');
-      } else if (result === 'failed') {
-        setFeedback('Could not share the image');
-      }
-    } finally {
-      setBusy(null);
-    }
-  }
-
   return (
     <Modal open={open} onClose={onClose} labelledBy={HEADING_ID}>
       {message ? (
@@ -242,28 +218,37 @@ export function DetailModal({ message, onClose }: Props) {
             </div>
           ) : null}
 
-          <div className="flex flex-wrap gap-2 border-t border-line pt-6">
-            {/* The reply action is the primary one: it is what turns a received
-                whisper into a new message. Share and download stay secondary. */}
-            <Button onClick={handleVibeBack}>
-              <ArrowCounterClockwise size={15} weight="light" />
-              Answer with a track
-            </Button>
-            <Button variant="secondary" onClick={() => void handleShare()}>
-              <ShareNetwork size={15} weight="light" />
-              Share
-            </Button>
-            <Button variant="secondary" onClick={() => void handleShareStory()} disabled={busy !== null}>
-              <InstagramLogo size={15} weight="light" />
-              {busy === 'share' ? 'Preparing' : 'Share to Story'}
-            </Button>
-            <Button variant="secondary" onClick={() => void handleDownload()} disabled={busy !== null}>
-              <DownloadSimple size={15} weight="light" />
-              {busy === 'download' ? 'Rendering' : 'Download image'}
-            </Button>
-            <Button variant="ghost" onClick={onClose}>
-              Close
-            </Button>
+          <div className="space-y-2 border-t border-line pt-6">
+            <div className="flex flex-wrap gap-2">
+              {/* Answer is the primary action: it turns a received whisper into
+                  a new message. Share stays available beside it. */}
+              <Button className="flex-1 sm:flex-none" onClick={handleVibeBack}>
+                <ArrowCounterClockwise size={15} weight="light" />
+                Answer with a track
+              </Button>
+              <Button
+                className="flex-1 sm:flex-none"
+                variant="secondary"
+                onClick={() => void handleShare()}
+              >
+                <ShareNetwork size={15} weight="light" />
+                Share
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                className="flex-1 sm:flex-none"
+                variant="secondary"
+                onClick={() => void handleDownload()}
+                disabled={busy !== null}
+              >
+                <DownloadSimple size={15} weight="light" />
+                {busy === 'download' ? 'Rendering' : 'Download image'}
+              </Button>
+              <Button className="ml-auto" variant="ghost" onClick={onClose}>
+                Close
+              </Button>
+            </div>
           </div>
 
           {feedback ? <MetaLabel className="block">{feedback}</MetaLabel> : null}
@@ -310,13 +295,10 @@ function NowPlayingCard({ message, lines }: { message: Message; lines: LyricLine
   const tint = useCoverColor(message.coverUrl);
   const background = tint ? darkenCover(tint) : FALLBACK_BG;
   const audioRef = useRef<HTMLAudioElement>(null);
-  const lyricsContainerRef = useRef<HTMLDivElement>(null);
-  const activeLineRef = useRef<HTMLButtonElement>(null);
   const [previewSrc, setPreviewSrc] = useState(message.previewUrl.trim());
   const [positionMs, setPositionMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
   const [isPaused, setIsPaused] = useState(true);
-  const [manualOffsetMs, setManualOffsetMs] = useState(0);
   const [expanded, setExpanded] = useState(false);
 
   // Spotify dropped most preview URLs, but iTunes still carries a clip for
@@ -342,52 +324,15 @@ function NowPlayingCard({ message, lines }: { message: Message; lines: LyricLine
     return () => controller.abort();
   }, [message.artistName, message.trackName, previewSrc]);
 
-  // A fresh clip starts at the top and plays on its own. Pausing on teardown
-  // keeps a closed dialog from leaving audio running.
+  // The clip loads paused and only starts on a click. Closing or unmounting
+  // stops it and rewinds so the next open starts at 0:00.
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !previewSrc) return;
-    audio.currentTime = 0;
-    void audio.play().catch(() => {});
     return () => {
-      audio.pause();
-      audio.currentTime = 0;
+      audio?.pause();
+      if (audio) audio.currentTime = 0;
     };
-  }, [previewSrc]);
-
-  // The element clock is the only source of truth; the interval just gives the
-  // highlight a 100ms tick between the browser's coarser timeupdate events.
-  useEffect(() => {
-    if (isPaused) return;
-    const tick = () => {
-      const audio = audioRef.current;
-      if (audio) setPositionMs(audio.currentTime * 1000);
-    };
-    tick();
-    const timer = setInterval(tick, 100);
-    return () => clearInterval(timer);
-  }, [isPaused]);
-
-  const hasSyncedLyrics = lines.some((line) => line.timeMs !== null);
-  const effectivePositionMs = Math.max(0, positionMs + manualOffsetMs);
-
-  let syncedActiveIndex = -1;
-  for (let i = 0; i < lines.length; i += 1) {
-    const at = lines[i]?.timeMs;
-    if (at !== null && at !== undefined && at <= effectivePositionMs) syncedActiveIndex = i;
-  }
-  if (syncedActiveIndex === -1 && !isPaused && lines.length > 0) syncedActiveIndex = 0;
-  const activeLine = syncedActiveIndex;
-
-  // Scroll only the lyrics container so the surrounding modal never shifts.
-  useEffect(() => {
-    const container = lyricsContainerRef.current;
-    const activeEl = activeLineRef.current;
-    if (!container || !activeEl || isPaused || !hasSyncedLyrics) return;
-    const targetScrollTop =
-      activeEl.offsetTop - container.clientHeight / 2 + activeEl.clientHeight / 2;
-    container.scrollTo({ top: Math.max(0, targetScrollTop), behavior: 'smooth' });
-  }, [activeLine, isPaused, hasSyncedLyrics]);
+  }, []);
 
   function togglePlayback() {
     const audio = audioRef.current;
@@ -404,7 +349,6 @@ function NowPlayingCard({ message, lines }: { message: Message; lines: LyricLine
   }
 
   const durationSeconds = durationMs > 0 ? durationMs / 1000 : 30;
-  const isPreviewClip = durationMs > 0 && durationMs <= 31_000;
   const spotifyUrl = SPOTIFY_TRACK_ID.test(message.trackId)
     ? `https://open.spotify.com/track/${encodeURIComponent(message.trackId)}`
     : `https://open.spotify.com/search/${encodeURIComponent(`${message.trackName} ${message.artistName}`)}`;
@@ -469,7 +413,7 @@ function NowPlayingCard({ message, lines }: { message: Message; lines: LyricLine
         <audio
           ref={audioRef}
           src={previewSrc || undefined}
-          preload="auto"
+          preload="metadata"
           playsInline
           onTimeUpdate={(event) => setPositionMs(event.currentTarget.currentTime * 1000)}
           onLoadedMetadata={(event) => {
@@ -478,7 +422,8 @@ function NowPlayingCard({ message, lines }: { message: Message; lines: LyricLine
           }}
           onPlay={() => setIsPaused(false)}
           onPause={() => setIsPaused(true)}
-          onEnded={() => {
+          onEnded={(event) => {
+            event.currentTarget.currentTime = 0;
             setIsPaused(true);
             setPositionMs(0);
           }}
@@ -487,115 +432,35 @@ function NowPlayingCard({ message, lines }: { message: Message; lines: LyricLine
 
       {lines.length ? (
         <div className="border-t border-white/10 px-5 pt-3.5 pb-4">
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <span className="shrink-0 text-[11px] font-bold tracking-wider text-white/75 uppercase">
-                Lyrics
-              </span>
-              {!isPaused && hasSyncedLyrics ? (
-                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/70 normal-case">
-                  <Waveform size={13} className="text-white/80" />
-                  Synced
-                </span>
+          <div className="mb-2.5 flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold tracking-wider text-white/75 uppercase">
+              Lyrics
+            </span>
+            <button
+              type="button"
+              onClick={() => setExpanded((value) => !value)}
+              aria-expanded={expanded}
+              aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40 md:h-7 md:w-7"
+            >
+              {expanded ? (
+                <ArrowsInSimple size={14} weight="bold" />
               ) : (
-                <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-medium tracking-normal text-white/60 normal-case">
-                  <PlayCircle
-                    size={13}
-                    weight="fill"
-                    className="shrink-0 animate-pulse text-white/75 motion-reduce:animate-none"
-                  />
-                  Paused
-                </span>
+                <ArrowsOutSimple size={14} weight="bold" />
               )}
-            </div>
-
-            <div className="ml-auto flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setManualOffsetMs((value) => value - 1000)}
-                aria-label="Shift lyrics one second earlier"
-                title="Shift lyrics one second earlier"
-                className="flex h-10 items-center gap-0.5 rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
-              >
-                <Minus size={11} weight="bold" />
-                1s
-              </button>
-              <button
-                type="button"
-                onClick={() => setManualOffsetMs((value) => value + 1000)}
-                aria-label="Shift lyrics one second later"
-                title="Shift lyrics one second later"
-                className="flex h-10 items-center gap-0.5 rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
-              >
-                <Plus size={11} weight="bold" />
-                1s
-              </button>
-              {manualOffsetMs !== 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setManualOffsetMs(0)}
-                  className="flex h-10 items-center rounded-full bg-black/25 px-2 text-[10px] font-medium text-white/80 transition-colors hover:bg-black/40 md:h-6 md:px-1.5"
-                >
-                  Reset
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={() => setExpanded((value) => !value)}
-                aria-expanded={expanded}
-                aria-label={expanded ? 'Collapse lyrics' : 'Expand lyrics'}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-black/25 text-white/90 transition-colors hover:bg-black/40 md:h-7 md:w-7"
-              >
-                {expanded ? (
-                  <ArrowsInSimple size={14} weight="bold" />
-                ) : (
-                  <ArrowsOutSimple size={14} weight="bold" />
-                )}
-              </button>
-            </div>
+            </button>
           </div>
 
-          {hasSyncedLyrics && isPreviewClip ? (
-            <p className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-white/55">
-              <Crosshair size={12} className="shrink-0" />
-              30s preview. Tap a line to seek.
-            </p>
-          ) : null}
-
           <div
-            ref={lyricsContainerRef}
             className={`hide-scrollbar space-y-2 overflow-y-auto pr-1 ${
               expanded ? 'max-h-72' : 'max-h-[240px]'
             }`}
           >
-            {lines.map((line, index) => {
-              const active = index === activeLine;
-              return (
-                <button
-                  key={index}
-                  type="button"
-                  ref={active ? activeLineRef : undefined}
-                  onClick={() => {
-                    if (line.timeMs === null) return;
-                    if (line.timeMs / 1000 <= durationSeconds) {
-                      seekToSeconds(line.timeMs / 1000);
-                      setManualOffsetMs(0);
-                    } else {
-                      // A 30 second preview cannot reach this timestamp, so the
-                      // tap aligns the line to whatever is playing instead.
-                      setManualOffsetMs(line.timeMs - positionMs);
-                    }
-                  }}
-                  className={`block w-full cursor-pointer text-left font-sans text-base leading-snug tracking-tight transition-colors duration-200 sm:text-lg ${
-                    active
-                      ? 'origin-left scale-[1.01] font-semibold text-white'
-                      : 'text-white/55 hover:text-white/85'
-                  }`}
-                >
-                  {line.text}
-                </button>
-              );
-            })}
+            {lines.map((line, index) => (
+              <p key={index} className="text-base leading-snug text-white/70 sm:text-lg">
+                {line.text}
+              </p>
+            ))}
           </div>
 
           <p className="mt-2.5 text-[10px] font-medium text-white/45">Lyrics provided by LRCLIB</p>
