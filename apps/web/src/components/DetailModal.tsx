@@ -33,6 +33,7 @@ import type { Message } from '../lib/types';
 import { StoryCard } from './StoryCard';
 import { Button } from './ui/Button';
 import { MetaLabel } from './ui/Card';
+import { LikeButton } from './ui/LikeButton';
 import { Modal } from './ui/Modal';
 import { CoverArt } from './ui/CoverArt';
 import { PreviewToggle } from './PreviewControls';
@@ -202,7 +203,10 @@ export function DetailModal({ message, onClose }: Props) {
       {message ? (
         <div className="space-y-7">
           <div className="pr-8">
-            <MetaLabel>{timeAgo(message.createdAt)}</MetaLabel>
+            <div className="flex items-center justify-between gap-3">
+              <MetaLabel>{timeAgo(message.createdAt)}</MetaLabel>
+              <LikeButton id={message.id} count={message.likesCount} />
+            </div>
             <h2 id={HEADING_ID} className="mt-2 font-serif text-3xl leading-tight text-ink">
               A song for {message.recipient}
             </h2>

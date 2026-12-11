@@ -12,6 +12,9 @@ interface WorkerEnv extends EnvSource {
   UPSTASH_REDIS_REST_TOKEN?: string;
   SPOTIFY_CLIENT_ID?: string;
   SPOTIFY_CLIENT_SECRET?: string;
+  SUPABASE_URL?: string;
+  VITE_SUPABASE_URL?: string;
+  SUPABASE_SERVICE_ROLE_KEY?: string;
 }
 
 /**

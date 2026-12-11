@@ -20,11 +20,14 @@ routes = [
 ]
 
 # Workers delivers these as bindings with the first request; src/config.ts
-# picks them up through reconfigure() before the app is built. Spotify
-# credentials are Worker secrets, not [vars]:
+# picks them up through reconfigure() before the app is built. Spotify and
+# Supabase credentials are Worker secrets, not [vars]:
 #   wrangler secret put SPOTIFY_CLIENT_ID
 #   wrangler secret put SPOTIFY_CLIENT_SECRET
-# Messages travel browser -> Supabase directly.
+#   wrangler secret put SUPABASE_URL
+#   wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# Messages travel browser -> Supabase directly; only likes go through the API
+# so the service role key stays server-side.
 [vars]
 APP_ENV = "production"
 APP_DEBUG = "false"

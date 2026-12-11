@@ -97,6 +97,21 @@ const overErrors = await hit('/api/errors', { method: 'POST', body: '{}' });
 assert.equal(overErrors.status, 429, 'the 11th error report inside the hour is refused');
 assert.deepEqual(calls.filter((c) => c[0] === 'EXPIRE'), [['EXPIRE', 'rl:/api/errors:unknown', '3600']]);
 
+// -- the dynamic like route shares one bucket per address -----------------
+arm();
+const LIKE = '/api/messages/00000000-0000-0000-0000-000000000000/like';
+const likeInit = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action: 'like' }) };
+for (let i = 0; i < 20; i += 1) {
+  const res = await hit(LIKE, likeInit);
+  assert.equal(res.status, 503, 'without Supabase config the handler fails closed, still counted');
+}
+const overLikes = await hit(LIKE, likeInit);
+assert.equal(overLikes.status, 429, 'the 21st like inside a minute is refused');
+assert.deepEqual(calls[0], ['INCR', 'rl:/api/messages/:id/like:unknown'], 'one bucket for every message id');
+assert.deepEqual(calls.filter((c) => c[0] === 'EXPIRE'), [
+  ['EXPIRE', 'rl:/api/messages/:id/like:unknown', '60'],
+]);
+
 // -- fail-open: Redis down must never take the API down --------------------
 arm();
 fail = 'reject';

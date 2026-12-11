@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { installGlobalReporting } from './lib/report';
+import { LikesProvider } from './store/likes';
 import './index.css';
 
 const container = document.getElementById('root');
@@ -23,7 +24,9 @@ createRoot(container).render(
     */}
     <ErrorBoundary label="The app">
       <BrowserRouter>
-        <App />
+        <LikesProvider>
+          <App />
+        </LikesProvider>
       </BrowserRouter>
     </ErrorBoundary>
   </StrictMode>,

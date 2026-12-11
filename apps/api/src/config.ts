@@ -29,6 +29,12 @@ export interface AppConfig {
   /** Spotify app credentials for the Client Credentials flow (`src/spotify.ts`). */
   spotifyClientId: string;
   spotifyClientSecret: string;
+  /**
+   * Supabase project URL and service-role key for the like RPC. The service
+   * role bypasses RLS, so it is a Worker secret and never reaches the browser.
+   */
+  supabaseUrl: string;
+  supabaseServiceRoleKey: string;
 }
 
 /**
@@ -44,6 +50,12 @@ export interface AppConfig {
 export function loadConfig(source: EnvSource): AppConfig {
   const appEnv = source.APP_ENV?.trim() || 'production';
   const debug = appEnv !== 'production' && source.APP_DEBUG === 'true';
+  // The same project URL the web app holds as VITE_SUPABASE_URL, so a local
+  // checkout only has to keep one copy. The REST suffix is stripped here for
+  // the same reason the client strips it: the path is appended below.
+  const supabaseUrl = (source.SUPABASE_URL?.trim() || source.VITE_SUPABASE_URL?.trim() || '')
+    .replace(/\/rest\/v1\/?$/, '')
+    .replace(/\/+$/, '');
   return {
     port: Number(source.PORT ?? 8787),
     allowedOrigin: source.ALLOWED_ORIGIN ?? 'http://localhost:5173',
@@ -53,6 +65,8 @@ export function loadConfig(source: EnvSource): AppConfig {
     upstashToken: source.UPSTASH_REDIS_REST_TOKEN?.trim() || '',
     spotifyClientId: source.SPOTIFY_CLIENT_ID?.trim() || '',
     spotifyClientSecret: source.SPOTIFY_CLIENT_SECRET?.trim() || '',
+    supabaseUrl,
+    supabaseServiceRoleKey: source.SUPABASE_SERVICE_ROLE_KEY?.trim() || '',
   };
 }
 

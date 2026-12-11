@@ -12,6 +12,7 @@ import { PreviewToggle } from '../components/PreviewControls';
 import { Button } from '../components/ui/Button';
 import { MetaLabel } from '../components/ui/Card';
 import { CoverArt } from '../components/ui/CoverArt';
+import { LikeButton } from '../components/ui/LikeButton';
 import { LoadingLine } from '../components/ui/LoadingLine';
 
 /**
@@ -237,17 +238,20 @@ function InboxRow({
         ) : null}
       </div>
 
-      <div className="mt-4 flex items-center justify-between gap-3 border-t border-line/60 pt-4">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line/60 pt-4">
         <MetaLabel>Anonymous</MetaLabel>
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => onVibeBack(message)}
-          className="shrink-0"
-        >
-          <PaperPlaneTilt size={13} weight="light" />
-          Answer with a track
-        </Button>
+        <div className="flex items-center gap-2">
+          <LikeButton id={message.id} count={message.likesCount} />
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => onVibeBack(message)}
+            className="shrink-0"
+          >
+            <PaperPlaneTilt size={13} weight="light" />
+            Answer with a track
+          </Button>
+        </div>
       </div>
     </div>
   );

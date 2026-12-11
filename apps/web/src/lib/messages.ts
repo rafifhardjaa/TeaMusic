@@ -7,7 +7,7 @@ import {
 } from './supabase';
 import type { NewMessage } from './supabase';
 import { searchTracks } from './api';
-import type { Message, Mood, ZodiacSign } from './types';
+import type { Message, MessageSort, Mood, ZodiacSign } from './types';
 
 export type { NewMessage };
 
@@ -100,6 +100,7 @@ async function buildSeed(spec: SeedSpec): Promise<Message> {
     previewUrl: '',
     zodiac: spec.zodiac,
     mood: spec.mood,
+    likesCount: 0,
     createdAt: new Date(Date.now() - spec.minutesAgo * 60_000).toISOString(),
   };
 
@@ -161,27 +162,44 @@ function writeLocal(messages: Message[]): void {
   }
 }
 
+function byLatest(a: Message, b: Message): number {
+  return b.createdAt.localeCompare(a.createdAt);
+}
+
+function byLiked(a: Message, b: Message): number {
+  return b.likesCount - a.likesCount || byLatest(a, b);
+}
+
+function order(messages: Message[], sort: MessageSort): Message[] {
+  return messages.sort(sort === 'liked' ? byLiked : byLatest);
+}
+
 export async function getMessageById(id: string, signal?: AbortSignal): Promise<Message | null> {
   if (isSupabaseConfigured) return fetchMessageById(id, signal);
   const all = await readOrSeed();
   return all.find((m) => m.id === id) ?? null;
 }
 
-export async function listMessages(signal?: AbortSignal): Promise<Message[]> {
-  if (isSupabaseConfigured) return fetchMessages(50, signal);
+export async function listMessages(signal?: AbortSignal, sort: MessageSort = 'latest'): Promise<Message[]> {
+  if (isSupabaseConfigured) return fetchMessages(50, signal, sort);
   const all = await readOrSeed();
-  return all.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return order(all, sort);
 }
 
-export async function findMessages(recipient: string, signal?: AbortSignal): Promise<Message[]> {
-  if (isSupabaseConfigured) return searchMessagesByRecipient(recipient, 50, signal);
+export async function findMessages(
+  recipient: string,
+  signal?: AbortSignal,
+  sort: MessageSort = 'latest',
+): Promise<Message[]> {
+  if (isSupabaseConfigured) return searchMessagesByRecipient(recipient, 50, signal, sort);
 
   const needle = recipient.trim().toLowerCase();
-  if (!needle) return listMessages(signal);
+  if (!needle) return listMessages(signal, sort);
   const all = await readOrSeed();
-  return all
-    .filter((item) => item.recipient.toLowerCase().includes(needle))
-    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  return order(
+    all.filter((item) => item.recipient.toLowerCase().includes(needle)),
+    sort,
+  );
 }
 
 export async function sendMessage(input: NewMessage): Promise<Message> {
@@ -191,6 +209,7 @@ export async function sendMessage(input: NewMessage): Promise<Message> {
     id: crypto.randomUUID(),
     ...input,
     previewUrl: input.previewUrl ?? '',
+    likesCount: 0,
     createdAt: new Date().toISOString(),
   };
   writeLocal([created, ...readLocal()]);

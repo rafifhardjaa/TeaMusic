@@ -4,7 +4,7 @@ import { MagnifyingGlass, SlidersHorizontal, SpotifyLogo } from '@phosphor-icons
 import { useGsap } from '../lib/gsap';
 import { useMessagesStore } from '../store/messages';
 import * as repo from '../lib/messages';
-import { MOODS, ZODIAC_SIGNS, type Message, type Mood, type ZodiacSign } from '../lib/types';
+import { MOODS, ZODIAC_SIGNS, type Message, type MessageSort, type Mood, type ZodiacSign } from '../lib/types';
 import { MOOD_META, ZODIAC_META } from '../lib/constants';
 import { icon } from '../lib/icons';
 import { isAbortError, useLatestRequest } from '../lib/useLatestRequest';
@@ -12,9 +12,8 @@ import { MetaLabel } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { CoverArt } from '../components/ui/CoverArt';
 import { FilterPill } from '../components/ui/FilterPill';
+import { LikeButton } from '../components/ui/LikeButton';
 import { LoadingLine } from '../components/ui/LoadingLine';
-
-type Sort = 'newest' | 'oldest';
 
 /** Stable empty list, so an inactive Browse mode does not re-run the memo. */
 const EMPTY: Message[] = [];
@@ -22,8 +21,9 @@ const EMPTY: Message[] = [];
 /**
  * Browse has two ways in: search a recipient by name, or explore the latest
  * whispers by vibe. Both funnel into one list, which is then filtered by mood
- * and zodiac and sorted — the filters run client-side over the already-fetched
- * batch, so toggling them is instant and never round-trips.
+ * and zodiac — the filters run client-side over the already-fetched batch, so
+ * toggling them is instant. Ordering is the exception: it is part of the
+ * query, because "Most liked" must reach rows the page has not fetched.
  *
  * Results live in their own store slice, separate from the Latest Whispers
  * feed, so filtering here cannot leak into Home.
@@ -50,10 +50,10 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
   const [exploreError, setExploreError] = useState<string | null>(null);
   const [exploring, setExploring] = useState(false);
 
-  // Client-side filters and sort.
+  // Client-side filters; ordering is a query concern, so switching it refetches.
   const [mood, setMood] = useState<Mood | null>(null);
   const [zodiac, setZodiac] = useState<ZodiacSign | null>(null);
-  const [sort, setSort] = useState<Sort>('newest');
+  const [sort, setSort] = useState<MessageSort>('latest');
 
   // Two independent request lifecycles: search writes into the store, explore
   // writes into local state. Each supersedes its own kind, never the other.
@@ -72,39 +72,29 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
   // EMPTY is a module constant so the identity stays stable when no mode is
   // active; a fresh `[]` here would defeat the useMemo below.
   const base = exploring ? latest : hasSearched ? results : EMPTY;
-  const filtered = useMemo(() => {
-    const next = base.filter(
-      (m) => (mood === null || m.mood === mood) && (zodiac === null || m.zodiac === zodiac),
-    );
-    return next.sort((a, b) =>
-      sort === 'newest'
-        ? b.createdAt.localeCompare(a.createdAt)
-        : a.createdAt.localeCompare(b.createdAt),
-    );
-  }, [base, mood, zodiac, sort]);
+  const filtered = useMemo(
+    () =>
+      base.filter(
+        (m) => (mood === null || m.mood === mood) && (zodiac === null || m.zodiac === zodiac),
+      ),
+    [base, mood, zodiac],
+  );
 
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!activeTerm) return;
     setHasSearched(true);
     setExploring(false);
-    void search(activeTerm, searchRequest.begin().signal);
+    void search(activeTerm, searchRequest.begin().signal, sort);
     setParams(activeTerm ? { q: activeTerm } : {}, { replace: true });
   }
 
-  function handleExplore() {
-    setExploring(true);
-    setHasSearched(false);
-    setParams({}, { replace: true });
-    if (latest.length > 0) {
-      setExploreStatus('ready');
-      return;
-    }
+  function loadExplore(nextSort: MessageSort) {
     setExploreStatus('loading');
     setExploreError(null);
     const req = exploreRequest.begin();
     repo
-      .listMessages(req.signal)
+      .listMessages(req.signal, nextSort)
       .then((found) => {
         if (req.stale()) return;
         setLatest(found);
@@ -115,6 +105,38 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
         setExploreError(cause instanceof Error ? cause.message : 'Could not load the latest');
         setExploreStatus('error');
       });
+  }
+
+  /**
+   * Opens the feed. The "explore the latest" link passes its own order, so it
+   * resets a "Most liked" choice instead of leaving the label lying.
+   */
+  function handleExplore(next: MessageSort = sort) {
+    setExploring(true);
+    setHasSearched(false);
+    setParams({}, { replace: true });
+    if (next !== sort) setSort(next);
+    if (latest.length > 0 && next === 'latest') {
+      setExploreStatus('ready');
+      return;
+    }
+    loadExplore(next);
+  }
+
+  /**
+   * Ordering is applied by the query, not after the page arrives, so "Most
+   * liked" can surface a whisper older than the fifty rows a page holds.
+   */
+  function handleSort(next: MessageSort) {
+    if (next === sort) return;
+    setSort(next);
+    if (exploring || !hasSearched) {
+      setExploring(true);
+      setHasSearched(false);
+      loadExplore(next);
+    } else if (activeTerm) {
+      void search(activeTerm, searchRequest.begin().signal, next);
+    }
   }
 
   useEffect(() => {
@@ -164,13 +186,13 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
           <Button type="submit" size="md">Search</Button>
         </form>
 
-        <div className="mt-4 flex items-center gap-4">
+        <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
           <button
             type="button"
-            onClick={handleExplore}
+            onClick={() => handleExplore('latest')}
             className="text-sm text-ink-soft underline underline-offset-4 transition-colors hover:text-accent"
           >
-            {exploring ? 'Showing the latest' : 'Explore the latest instead'}
+            {exploring && sort === 'latest' ? 'Showing the latest' : 'Explore the latest instead'}
           </button>
           <button
             type="button"
@@ -182,6 +204,32 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
             Filter by vibe
             {filtersActive ? <span className="text-accent">·on</span> : null}
           </button>
+          <div
+            role="group"
+            aria-label="Sort whispers"
+            className="flex items-center gap-1 rounded-full border border-line bg-field p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => handleSort('latest')}
+              aria-pressed={sort === 'latest'}
+              className={`h-11 rounded-full px-3 text-sm transition-colors sm:h-7 ${
+                sort === 'latest' ? 'bg-surface text-ink shadow-soft' : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              Latest
+            </button>
+            <button
+              type="button"
+              onClick={() => handleSort('liked')}
+              aria-pressed={sort === 'liked'}
+              className={`h-11 rounded-full px-3 text-sm transition-colors sm:h-7 ${
+                sort === 'liked' ? 'bg-surface text-ink shadow-soft' : 'text-ink-soft hover:text-ink'
+              }`}
+            >
+              Most liked
+            </button>
+          </div>
         </div>
       </div>
 
@@ -225,7 +273,7 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
             </div>
           </div>
 
-          <div className="flex items-center justify-between border-t border-line/60 pt-4">
+          <div className="flex items-center justify-end border-t border-line/60 pt-4">
             <button
               type="button"
               onClick={() => {
@@ -236,12 +284,6 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
             >
               Clear filters
             </button>
-            <div className="flex items-center gap-2">
-              <MetaLabel>Sort</MetaLabel>
-              <Button variant="secondary" size="sm" onClick={() => setSort(sort === 'newest' ? 'oldest' : 'newest')}>
-                {sort === 'newest' ? 'Newest first' : 'Oldest first'}
-              </Button>
-            </div>
           </div>
         </div>
       ) : null}
@@ -268,28 +310,42 @@ export function Browse({ onOpen }: { onOpen: (message: Message) => void }) {
         <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((message) => (
             <li key={message.id} data-browse-item className="min-w-0">
-              <button
-                type="button"
-                onClick={() => onOpen(message)}
-                className="group flex h-full w-full min-w-0 flex-col justify-between gap-4 rounded-2xl border border-line bg-surface/85 p-5 text-left shadow-soft transition-colors duration-200 hover:border-crimson/50"
-              >
-                <span className="inline-flex w-fit items-center rounded-full border border-line bg-field px-3 py-1 font-mono text-[11px] text-ink-soft">
-                  To: {message.recipient}
-                </span>
+              <div className="group relative flex h-full min-w-0 flex-col gap-4 rounded-2xl border border-line bg-surface/85 p-5 shadow-soft transition-colors duration-200 hover:border-crimson/50">
+                {/* The open target covers the card, so clicking its padding
+                    still opens it; the like button sits above it. */}
+                <button
+                  type="button"
+                  onClick={() => onOpen(message)}
+                  aria-label={`Open the whisper to ${message.recipient}`}
+                  className="absolute inset-0 rounded-2xl"
+                />
 
-                <p className="line-clamp-3 w-full font-handwriting text-xl leading-relaxed break-words text-ink">
-                  {message.message}
-                </p>
-
-                <span className="flex min-w-0 items-center gap-3">
-                  <CoverArt src={message.coverUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-sm font-medium text-ink">{message.trackName}</span>
-                    <span className="truncate text-xs text-ink-soft">{message.artistName}</span>
+                <div className="pointer-events-none relative flex items-center justify-between gap-2">
+                  <span className="inline-block min-w-0 truncate rounded-full border border-line bg-field px-3 py-1 font-mono text-[11px] text-ink-soft">
+                    To: {message.recipient}
                   </span>
-                  <SpotifyLogo size={18} weight="fill" aria-hidden className="shrink-0 text-ink-soft" />
-                </span>
-              </button>
+                  <LikeButton
+                    id={message.id}
+                    count={message.likesCount}
+                    className="pointer-events-auto"
+                  />
+                </div>
+
+                <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col justify-between gap-4">
+                  <p className="line-clamp-3 w-full font-handwriting text-xl leading-relaxed break-words text-ink">
+                    {message.message}
+                  </p>
+
+                  <span className="flex min-w-0 items-center gap-3">
+                    <CoverArt src={message.coverUrl} alt="" className="h-10 w-10 shrink-0 rounded-lg" />
+                    <span className="flex min-w-0 flex-1 flex-col">
+                      <span className="truncate text-sm font-medium text-ink">{message.trackName}</span>
+                      <span className="truncate text-xs text-ink-soft">{message.artistName}</span>
+                    </span>
+                    <SpotifyLogo size={18} weight="fill" aria-hidden className="shrink-0 text-ink-soft" />
+                  </span>
+                </div>
+              </div>
             </li>
           ))}
         </ul>

@@ -27,6 +27,9 @@ export const MOODS = [
 export type ZodiacSign = (typeof ZODIAC_SIGNS)[number];
 export type Mood = (typeof MOODS)[number];
 
+/** Latest is the default feed order; liked sorts by the whole database. */
+export type MessageSort = 'latest' | 'liked';
+
 export interface Track {
   id: string;
   name: string;
@@ -51,6 +54,7 @@ export interface Message {
   previewUrl: string;
   zodiac: ZodiacSign | null;
   mood: Mood | null;
+  likesCount: number;
   createdAt: string;
 }
 

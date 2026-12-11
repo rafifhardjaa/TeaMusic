@@ -18,6 +18,10 @@ export interface RateLimitRule {
  * is verified on in production, and a misconfigured limiter should surface
  * there before it ever gates artwork.
  *
+ * `/api/messages/:id/like` is public and writes to the database, so it gets
+ * its own bucket: a scripted visitor cannot spin the counter while holding a
+ * single page open.
+ *
  * `/api/health` is deliberately absent: uptime probes poll on a schedule
  * nobody controls, and a probe answered with 429 is a false alarm, not a
  * saved resource.
@@ -31,6 +35,21 @@ const RULES: Record<string, RateLimitRule> = {
   '/api/preview-offset': { windowSec: 60, max: 30 },
   '/api/errors': { windowSec: 3600, max: 10 },
 };
+
+/**
+ * The like route carries the message id, so its pathname is different for
+ * every whisper. One bucket per route and address still applies: the key is
+ * the pattern, not the concrete path.
+ */
+const LIKE_RULE: RateLimitRule = { windowSec: 60, max: 20 };
+const LIKE_PATH = /^\/api\/messages\/[^/]+\/like$/;
+
+function resolveRule(pathname: string): { rule: RateLimitRule; key: string } | null {
+  const rule = RULES[pathname];
+  if (rule) return { rule, key: pathname };
+  if (LIKE_PATH.test(pathname)) return { rule: LIKE_RULE, key: '/api/messages/:id/like' };
+  return null;
+}
 
 /**
  * Upstash is one continent away from a Cloudflare colo at worst; anything
@@ -75,13 +94,14 @@ export async function checkRateLimit(
   pathname: string,
   ip: string | null,
 ): Promise<{ retryAfterSec: number } | null> {
-  const rule = RULES[pathname];
-  if (!rule) return null;
+  const match = resolveRule(pathname);
+  if (!match) return null;
   if (!config.upstashUrl || !config.upstashToken) return null;
+  const { rule, key: bucket } = match;
 
   // One bucket per route and address: the proxy budget of a heavy exporter
   // must not eat the meta budget of everyone behind the same carrier NAT.
-  const key = `rl:${pathname}:${ip ?? 'unknown'}`;
+  const key = `rl:${bucket}:${ip ?? 'unknown'}`;
   try {
     const count = Number(await command(['INCR', key]));
     // The TTL is set only when the window is born. An EXPIRE on every

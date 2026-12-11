@@ -56,6 +56,9 @@ const corsHeaders = (origin: string): Record<string, string> => ({
   'access-control-allow-headers': 'content-type',
 });
 
+/** Any RFC 4122 shape, version digits included: the database is the judge. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 /**
  * Builds the app. Called exactly once per process (Bun) or per Worker isolate
  * (Cloudflare). On Workers that call happens at module scope — workerd permits
@@ -191,6 +194,80 @@ export function createApp(adapter?: ElysiaAdapter) {
         return { offsetMs };
       },
       { query: t.Object({ id: t.String({ pattern: '^[0-9A-Za-z]{22}$' }) }) },
+    )
+
+    /**
+     * One like or unlike per request. The browser owns the optimistic state;
+     * this route is the only writer, and it holds the service-role key so the
+     * database never has to expose an UPDATE policy to the publishable key.
+     *
+     * The RPC returns the new count, or null when the id does not exist — the
+     * one case that has to stay distinguishable from "0 likes".
+     */
+    .post(
+      '/api/messages/:id/like',
+      async ({ params, body, set }) => {
+        if (!UUID.test(params.id)) {
+          set.status = 400;
+          return { error: 'Invalid message id' };
+        }
+
+        const action = (body as { action?: unknown } | null | undefined)?.action;
+        if (action !== 'like' && action !== 'unlike') {
+          set.status = 400;
+          return { error: 'Invalid action' };
+        }
+
+        if (!config.supabaseUrl || !config.supabaseServiceRoleKey) {
+          set.status = 503;
+          return { error: 'Likes are unavailable' };
+        }
+
+        let response: Response;
+        try {
+          response = await fetch(`${config.supabaseUrl}/rest/v1/rpc/toggle_message_like`, {
+            method: 'POST',
+            headers: {
+              apikey: config.supabaseServiceRoleKey,
+              authorization: `Bearer ${config.supabaseServiceRoleKey}`,
+              'content-type': 'application/json',
+            },
+            body: JSON.stringify({
+              target_id: params.id,
+              delta: action === 'like' ? 1 : -1,
+            }),
+          });
+        } catch {
+          set.status = 502;
+          return { error: 'Like service unavailable' };
+        }
+
+        if (!response.ok) {
+          set.status = 502;
+          return { error: 'Like service unavailable' };
+        }
+
+        const result: unknown = await response.json().catch(() => null);
+        if (result === null) {
+          set.status = 404;
+          return { error: 'Message not found' };
+        }
+
+        const likesCount = Number(result);
+        if (!Number.isFinite(likesCount)) {
+          set.status = 502;
+          return { error: 'Like service unavailable' };
+        }
+
+        set.headers['cache-control'] = 'no-store';
+        return { id: params.id, likes_count: likesCount };
+      },
+      {
+        params: t.Object({ id: t.String({ maxLength: 64 }) }),
+        // Any action value is accepted by the parser and judged by hand, so an
+        // unknown action is a 400 instead of Elysia's default 422.
+        body: t.Optional(t.Object({ action: t.Optional(t.Any()) })),
+      },
     )
 
     /**

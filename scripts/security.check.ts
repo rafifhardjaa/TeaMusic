@@ -89,7 +89,12 @@ const template = readFileSync('apps/api/.env.example', 'utf8');
 if (!/^APP_ENV=production$/m.test(template)) violations.push('apps/api/.env.example must set APP_ENV=production');
 if (!/^APP_DEBUG=false$/m.test(template)) violations.push('apps/api/.env.example must set APP_DEBUG=false');
 
-for (const file of ['apps/api/.env.local', 'apps/web/.env.local', 'apps/web/.env.development.local']) {
+for (const file of [
+  'apps/api/.env.local',
+  'apps/api/.dev.vars',
+  'apps/web/.env.local',
+  'apps/web/.env.development.local',
+]) {
   if (!existsSync(file)) continue;
   try {
     execFileSync('git', ['check-ignore', '-q', file]);

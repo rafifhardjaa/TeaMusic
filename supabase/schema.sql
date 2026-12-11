@@ -17,6 +17,7 @@ create table if not exists public.messages (
   preview_url text null,
   zodiac      text null,
   mood        text null,
+  likes_count integer not null default 0,
   created_at  timestamp not null default now()
 );
 
@@ -54,6 +55,12 @@ create index if not exists idx_recipient_trgm
 -- every load. Drop it if the message volume never justifies it.
 create index if not exists messages_created_at_idx on public.messages (created_at desc);
 
+-- Likes. The counter lives on the row so Browse can sort the whole table by
+-- it; the API is the only writer (see the RPC below), which is why the anon
+-- role never gets UPDATE.
+alter table public.messages add column if not exists likes_count integer not null default 0;
+create index if not exists messages_likes_idx on public.messages (likes_count desc, created_at desc);
+
 -- ---------------------------------------------------------------------------
 -- Below this line: additions beyond BOOK/DATABASE.md. Each one exists for a
 -- concrete reason and is safe to remove.
@@ -85,7 +92,8 @@ declare
     ['messages_mood_valid', 'check (mood is null or mood in (
       ''euphoric'',''nostalgic'',''romantic'',''melancholic'',
       ''rebellious'',''dreamy'',''chilled'',''restless''
-    ))']
+    ))'],
+    ['messages_likes_count_nonnegative', 'check (likes_count >= 0)']
   ];
   entry text[];
 begin
@@ -174,3 +182,39 @@ create policy track_sync_update
   to anon, authenticated
   using (true)
   with check (char_length(track_id) = 22 and offset_ms between 0 and 3600000);
+
+-- 5. Likes.
+--
+-- An anonymous product cannot deduplicate likes per person, so the honest
+-- model is a counter: a visitor may like repeatedly, and the API rate limit
+-- is what keeps that from being free. The counter is clamped at zero, and a
+-- delta outside -1/+1 is rejected outright.
+--
+-- `security definer` lets the function update a row RLS otherwise forbids
+-- (messages deliberately exposes no UPDATE policy), while EXECUTE stays with
+-- the service role the API uses. The publishable key cannot call it.
+create or replace function public.toggle_message_like(target_id uuid, delta integer)
+returns integer
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  next_count integer;
+begin
+  if delta not in (-1, 1) then
+    raise exception 'invalid like delta' using errcode = '22023';
+  end if;
+
+  update public.messages
+     set likes_count = greatest(0, likes_count + delta)
+   where id = target_id
+  returning likes_count into next_count;
+
+  -- No row: the caller turns this into a 404 instead of a phantom zero.
+  return next_count;
+end;
+$$;
+
+revoke all on function public.toggle_message_like(uuid, integer) from public, anon, authenticated;
+grant execute on function public.toggle_message_like(uuid, integer) to service_role;

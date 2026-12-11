@@ -55,6 +55,7 @@ export function PreviewCard() {
         previewUrl: track.previewUrl ?? '',
         zodiac,
         mood,
+        likesCount: 0,
         createdAt: new Date(0).toISOString(),
       }
     : null;

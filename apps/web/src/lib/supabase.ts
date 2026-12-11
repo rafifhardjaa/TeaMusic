@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fetchPreviewOffset } from './api';
 import { SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './env';
-import type { Message, Mood, ZodiacSign } from './types';
+import type { Message, MessageSort, Mood, ZodiacSign } from './types';
 
 /**
  * A publishable key (sb_publishable_...) is client-safe and RLS-respecting,
@@ -48,7 +48,7 @@ async function requireSupabase(): Promise<SupabaseClient> {
 }
 
 const COLUMNS =
-  'id, recipient, message, track_id, track_name, artist_name, cover_url, preview_url, zodiac, mood, created_at';
+  'id, recipient, message, track_id, track_name, artist_name, cover_url, preview_url, zodiac, mood, likes_count, created_at';
 
 interface Row {
   id: string;
@@ -61,6 +61,7 @@ interface Row {
   preview_url: string | null;
   zodiac: string | null;
   mood: string | null;
+  likes_count: number | null;
   created_at: string;
 }
 
@@ -76,6 +77,7 @@ function toMessage(row: Row): Message {
     previewUrl: row.preview_url ?? '',
     zodiac: (row.zodiac as ZodiacSign | null) ?? null,
     mood: (row.mood as Mood | null) ?? null,
+    likesCount: row.likes_count ?? 0,
     createdAt: row.created_at,
   };
 }
@@ -110,14 +112,22 @@ export async function fetchMessageById(id: string, signal?: AbortSignal): Promis
   return toMessage(data as Row);
 }
 
-export async function fetchMessages(limit = 50, signal?: AbortSignal): Promise<Message[]> {
+export async function fetchMessages(
+  limit = 50,
+  signal?: AbortSignal,
+  sort: MessageSort = 'latest',
+): Promise<Message[]> {
   const supabase = await requireSupabase();
 
-  let query = supabase
-    .from('messages')
-    .select(COLUMNS)
-    .order('created_at', { ascending: false })
-    .limit(limit);
+  let query = supabase.from('messages').select(COLUMNS);
+
+  // Ordering happens before LIMIT, so "Most liked" is the top of the whole
+  // table rather than the most-liked row of the latest page.
+  query =
+    sort === 'liked'
+      ? query.order('likes_count', { ascending: false }).order('created_at', { ascending: false })
+      : query.order('created_at', { ascending: false });
+  query = query.limit(limit);
 
   if (signal) {
     query = query.abortSignal(signal);
@@ -129,17 +139,23 @@ export async function fetchMessages(limit = 50, signal?: AbortSignal): Promise<M
   return (data as Row[]).map(toMessage);
 }
 
-export async function searchMessagesByRecipient(recipient: string, limit = 50, signal?: AbortSignal): Promise<Message[]> {
+export async function searchMessagesByRecipient(
+  recipient: string,
+  limit = 50,
+  signal?: AbortSignal,
+  sort: MessageSort = 'latest',
+): Promise<Message[]> {
   const supabase = await requireSupabase();
 
   const needle = recipient.trim().replace(/[\\%_]/g, (char) => `\\${char}`);
 
-  let query = supabase
-    .from('messages')
-    .select(COLUMNS)
-    .ilike('recipient', `%${needle}%`)
-    .order('created_at', { ascending: false })
-    .limit(limit);
+  let query = supabase.from('messages').select(COLUMNS).ilike('recipient', `%${needle}%`);
+
+  query =
+    sort === 'liked'
+      ? query.order('likes_count', { ascending: false }).order('created_at', { ascending: false })
+      : query.order('created_at', { ascending: false });
+  query = query.limit(limit);
 
   if (signal) {
     query = query.abortSignal(signal);

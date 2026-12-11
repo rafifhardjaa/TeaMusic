@@ -4,6 +4,7 @@ import { Pause, Play } from '@phosphor-icons/react';
 import { useMessagesStore } from '../store/messages';
 import type { Message } from '../lib/types';
 import { CoverArt } from './ui/CoverArt';
+import { LikeButton } from './ui/LikeButton';
 
 interface Props {
   onOpen: (message: Message) => void;
@@ -129,28 +130,41 @@ const WhisperCard = memo(function WhisperCard({
   duplicate?: boolean;
 }) {
   return (
-    <button
-      type="button"
-      tabIndex={duplicate ? -1 : 0}
-      onClick={() => onOpen(message)}
-      className="flex min-h-[148px] w-[300px] shrink-0 cursor-pointer flex-col justify-between gap-2.5 rounded-xl border border-line bg-surface/95 p-3.5 text-left shadow-[0_6px_20px_rgba(28,25,26,0.05)] transition-colors hover:border-crimson/50 sm:w-[320px]"
-    >
-      <span className="block truncate font-mono text-[10px] tracking-wider text-ink-soft uppercase">
-        To: {message.recipient}
-      </span>
+    <div className="group relative flex min-h-[148px] w-[300px] shrink-0 flex-col gap-2.5 rounded-xl border border-line bg-surface/95 p-3.5 shadow-[0_6px_20px_rgba(28,25,26,0.05)] transition-colors hover:border-crimson/50 sm:w-[320px]">
+      <button
+        type="button"
+        tabIndex={duplicate ? -1 : 0}
+        onClick={() => onOpen(message)}
+        aria-label={`Open the whisper to ${message.recipient}`}
+        className="absolute inset-0 rounded-xl"
+      />
 
-      <span className="line-clamp-2 font-handwriting text-lg leading-snug text-ink">
-        {message.message}
-      </span>
-
-      <span className="flex min-w-0 items-center gap-2">
-        <CoverArt src={message.coverUrl} alt="" className="h-8 w-8 rounded-md" />
-        <span className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-xs font-medium text-ink">{message.trackName}</span>
-          <span className="truncate text-[10px] text-ink-soft">{message.artistName}</span>
+      <div className="pointer-events-none relative flex items-center justify-between gap-2">
+        <span className="min-w-0 truncate font-mono text-[10px] tracking-wider text-ink-soft uppercase">
+          To: {message.recipient}
         </span>
-      </span>
-    </button>
+        <LikeButton
+          id={message.id}
+          count={message.likesCount}
+          tabIndex={duplicate ? -1 : undefined}
+          className="pointer-events-auto"
+        />
+      </div>
+
+      <div className="pointer-events-none relative flex flex-1 flex-col justify-between gap-2.5">
+        <span className="line-clamp-2 font-handwriting text-lg leading-snug text-ink">
+          {message.message}
+        </span>
+
+        <span className="flex min-w-0 items-center gap-2">
+          <CoverArt src={message.coverUrl} alt="" className="h-8 w-8 rounded-md" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="truncate text-xs font-medium text-ink">{message.trackName}</span>
+            <span className="truncate text-[10px] text-ink-soft">{message.artistName}</span>
+          </span>
+        </span>
+      </div>
+    </div>
   );
 });
 

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import * as repo from '../lib/messages';
 import type { NewMessage } from '../lib/messages';
-import type { Message } from '../lib/types';
+import type { Message, MessageSort } from '../lib/types';
 import { isAbortError } from '../lib/useLatestRequest';
 
 type Status = 'idle' | 'loading' | 'ready' | 'error';
@@ -23,7 +23,7 @@ interface MessagesState {
   resultStatus: Status;
   resultError: string | null;
   load: (signal?: AbortSignal) => Promise<void>;
-  search: (recipient: string, signal?: AbortSignal) => Promise<void>;
+  search: (recipient: string, signal?: AbortSignal, sort?: MessageSort) => Promise<void>;
   send: (payload: NewMessage) => Promise<Message>;
 }
 
@@ -54,7 +54,7 @@ export const useMessagesStore = create<MessagesState>((set, get) => ({
     }
   },
 
-  search: async (recipient, signal?: AbortSignal) => {
+  search: async (recipient, signal?: AbortSignal, sort: MessageSort = 'latest') => {
     const trimmed = recipient.trim();
 
     // An empty term clears the results instead of repopulating the feed. The
@@ -67,7 +67,7 @@ export const useMessagesStore = create<MessagesState>((set, get) => ({
 
     set({ resultError: null, resultStatus: 'loading' });
     try {
-      set({ results: await repo.findMessages(trimmed, signal), resultStatus: 'ready' });
+      set({ results: await repo.findMessages(trimmed, signal, sort), resultStatus: 'ready' });
     } catch (error) {
       if (isAbortError(error)) {
         set({ resultStatus: 'idle' });
