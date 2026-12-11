@@ -459,6 +459,14 @@ function NowPlayingCard({
             }
             controller = created;
             controllerRef.current = created;
+            // The API builds the iframe itself, so the WebKit-safe canvas is
+            // applied here; the CSS rule covers the frame before this runs.
+            const frame = host.querySelector('iframe');
+            if (frame) {
+              frame.style.colorScheme = 'dark';
+              frame.style.backgroundColor = '#191414';
+              frame.style.setProperty('-webkit-clip-path', 'inset(0 round 12px)');
+            }
             // No play call here: the track must wait for the listener.
             created.addListener('playback_update', onPlaybackUpdate);
           },
@@ -595,20 +603,28 @@ function NowPlayingCard({
       style={{ backgroundColor: background }}
     >
       {canEmbed ? (
-        embedFailed ? (
-          // The API script is blocked, so keep Spotify's own player reachable.
-          <iframe
-            title="Spotify player"
-            src={`https://open.spotify.com/embed/track/${encodeURIComponent(message.trackId)}?utm_source=generator&theme=0`}
-            width="100%"
-            height={80}
-            className="block border-0"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            loading="lazy"
-          />
-        ) : (
-          <div ref={hostRef} className="h-20 w-full" />
-        )
+        <div className="spotify-embed relative isolate w-full overflow-hidden rounded-[12px] bg-[#191414] [transform:translateZ(0)] [-webkit-mask-image:-webkit-radial-gradient(white,black)]">
+          {embedFailed ? (
+            // The API script is blocked, so keep Spotify's own player reachable.
+            <iframe
+              title="Spotify player"
+              src={`https://open.spotify.com/embed/track/${encodeURIComponent(message.trackId)}?utm_source=generator&theme=0`}
+              width="100%"
+              height={80}
+              className="block w-full rounded-[12px] border-0"
+              style={{
+                colorScheme: 'dark',
+                backgroundColor: '#191414',
+                clipPath: 'inset(0 round 12px)',
+                WebkitClipPath: 'inset(0 round 12px)',
+              }}
+              allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+              loading="lazy"
+            />
+          ) : (
+            <div ref={hostRef} className="h-20 w-full" />
+          )}
+        </div>
       ) : (
         // A legacy iTunes id has no Spotify embed, so its identity and clip stay.
         <div className="flex items-center gap-4 p-3">

@@ -202,6 +202,19 @@
     letter-spacing: 0.12em;
     color: var(--muted);
   }
+
+  /* The Spotify iFrame API builds its own <iframe>, so its canvas has to be
+     styled from CSS rather than inline. Declaring `color-scheme` here is what
+     stops Firefox painting white behind a cross-origin player. */
+  .spotify-embed iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+    color-scheme: dark;
+    background-color: #191414;
+    -webkit-clip-path: inset(0 round 12px);
+    clip-path: inset(0 round 12px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
